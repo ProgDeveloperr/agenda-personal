@@ -80,3 +80,23 @@ ejecutadas, en lugar de mantener una cifra fija.
 Estas pruebas no certifican todo el modulo. Todavia
 faltan operaciones con eventos, tareas vinculadas,
 concurrencia, sesiones y controladores HTTP.
+
+## R39-F3 — Contratos de eliminacion segura
+
+Doce nuevas comprobaciones de integracion:
+
+- Materia con tarea propia: eliminacion y desvinculacion.
+- Preservacion de tareas de otros usuarios.
+- Materia con evento: rechazo de eliminacion.
+- Preservacion de datos despues de un rechazo.
+- Eliminacion posterior al retiro del evento.
+- Referencia cruzada ficticia entre usuarios.
+- Bloqueo de eliminacion ante esa referencia.
+- Limpieza y eliminacion posterior autorizada.
+
+Se utilizan exclusivamente registros sinteticos
+en MariaDB efimera.
+
+Total esperado: 39 comprobaciones de integracion.
+
+No representa una certificacion global de seguridad.

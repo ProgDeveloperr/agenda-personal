@@ -272,6 +272,231 @@ checkTenantR39(
     'OTHER_USER_SUBJECT_PRESERVED'
 );
 
+
+// R39-F3: linked-record deletion contracts.
+// Only synthetic data inside isolated MariaDB.
+
+// CASE 1: subject with an owned task.
+
+$linkedSubject = crearMateria(
+    $a,
+    'R39 materia con tarea',
+    'R39-LINKED',
+    null, null, null, null,
+    '#39d353'
+);
+
+$linkedTask = crearTarea(
+    $a,
+    'R39 tarea vinculada',
+    null,
+    'MEDIA',
+    'PENDIENTE',
+    null,
+    null,
+    $linkedSubject,
+    null
+);
+
+checkTenantR39(
+    $linkedSubject > 0
+    && $linkedTask > 0
+    && (int) buscarTarea(
+        $a, $linkedTask
+    )['materia_id'] === $linkedSubject,
+    'SUBJECT_WITH_LINKED_TASK_CREATED'
+);
+
+$linkedDeletion = eliminarMateriaSeguraR36H(
+    $a, $linkedSubject
+);
+
+checkTenantR39(
+    $linkedDeletion === [
+        'tareas' => 1,
+        'series' => 0
+    ],
+    'SUBJECT_WITH_TASK_DELETE_COUNT'
+);
+
+$detachedTask = buscarTarea($a, $linkedTask);
+
+checkTenantR39(
+    $detachedTask !== null
+    && $detachedTask['materia_id'] === null
+    && buscarMateria($a, $linkedSubject) === null,
+    'TASK_DETACHED_ON_SUBJECT_DELETE'
+);
+
+$otherTenantTask = buscarTarea($b, $taskB);
+
+checkTenantR39(
+    $otherTenantTask !== null
+    && (int) $otherTenantTask['materia_id']
+        === $subjectB,
+    'OTHER_TENANT_TASK_UNCHANGED'
+);
+
+// CASE 2: subject with an academic event.
+
+$eventSubject = crearMateria(
+    $a,
+    'R39 materia con evento',
+    'R39-EVENT',
+    null, null, null, null,
+    '#39d353'
+);
+
+$insertEvent = $pdo->prepare(
+    'INSERT INTO eventos_academicos '
+    . '(user_id, materia_id, titulo, tipo, fecha) '
+    . 'VALUES (:owner, :subject, :title, :type, :date)'
+);
+
+$insertEvent->execute([
+    'owner' => $a,
+    'subject' => $eventSubject,
+    'title' => 'R39 evento ficticio',
+    'type' => 'OTRO',
+    'date' => '2026-12-03',
+]);
+
+$eventId = (int) $pdo->lastInsertId();
+
+checkTenantR39(
+    $eventSubject > 0 && $eventId > 0,
+    'SUBJECT_WITH_EVENT_FIXTURE_CREATED'
+);
+
+rejectTenantR39(
+    fn() => eliminarMateriaSeguraR36H(
+        $a, $eventSubject
+    ),
+    'SUBJECT_WITH_EVENT_DELETE_REJECTED'
+);
+
+$eventExists = $pdo->prepare(
+    'SELECT COUNT(*) FROM eventos_academicos '
+    . 'WHERE id = :id AND user_id = :owner'
+);
+
+$eventExists->execute([
+    'id' => $eventId,
+    'owner' => $a,
+]);
+
+checkTenantR39(
+    buscarMateria($a, $eventSubject) !== null
+    && (int) $eventExists->fetchColumn() === 1,
+    'SUBJECT_AND_EVENT_PRESERVED_ON_REJECT'
+);
+
+$removeEvent = $pdo->prepare(
+    'DELETE FROM eventos_academicos '
+    . 'WHERE id = :id AND user_id = :owner'
+);
+
+$removeEvent->execute([
+    'id' => $eventId,
+    'owner' => $a,
+]);
+
+$eventCleanupCount = $removeEvent->rowCount();
+
+$eventSubjectDeletion = eliminarMateriaSeguraR36H(
+    $a, $eventSubject
+);
+
+checkTenantR39(
+    $eventCleanupCount === 1
+    && $eventSubjectDeletion === [
+        'tareas' => 0,
+        'series' => 0
+    ]
+    && buscarMateria($a, $eventSubject) === null,
+    'SUBJECT_DELETE_AFTER_EVENT_REMOVAL'
+);
+
+// CASE 3: deliberately inconsistent cross-tenant FK.
+// The database permits this reference, so the
+// repository must block the unsafe deletion.
+
+$crossSubject = crearMateria(
+    $a,
+    'R39 materia referencia cruzada',
+    'R39-CROSS',
+    null, null, null, null,
+    '#39d353'
+);
+
+$crossInsert = $pdo->prepare(
+    'INSERT INTO tareas (user_id, materia_id, titulo) '
+    . 'VALUES (:owner, :subject, :title)'
+);
+
+$crossInsert->execute([
+    'owner' => $b,
+    'subject' => $crossSubject,
+    'title' => 'R39 referencia cruzada ficticia',
+]);
+
+$crossTask = (int) $pdo->lastInsertId();
+
+checkTenantR39(
+    $crossSubject > 0
+    && $crossTask > 0
+    && buscarTarea($b, $crossTask) !== null,
+    'CROSS_TENANT_REFERENCE_FIXTURE_CREATED'
+);
+
+$crossRejected = false;
+
+try {
+    eliminarMateriaSeguraR36H(
+        $a, $crossSubject
+    );
+} catch (RuntimeException $e) {
+    $crossRejected = true;
+}
+
+checkTenantR39(
+    $crossRejected,
+    'CROSS_TENANT_LINK_DELETE_REJECTED'
+);
+
+checkTenantR39(
+    buscarMateria($a, $crossSubject) !== null
+    && buscarTarea($b, $crossTask) !== null,
+    'CROSS_TENANT_REFERENCE_PRESERVED'
+);
+
+$crossCleanup = $pdo->prepare(
+    'DELETE FROM tareas '
+    . 'WHERE id = :id AND user_id = :owner'
+);
+
+$crossCleanup->execute([
+    'id' => $crossTask,
+    'owner' => $b,
+]);
+
+$crossCleanupCount = $crossCleanup->rowCount();
+
+$crossSubjectDeletion = eliminarMateriaSeguraR36H(
+    $a, $crossSubject
+);
+
+checkTenantR39(
+    $crossCleanupCount === 1
+    && $crossSubjectDeletion === [
+        'tareas' => 0,
+        'series' => 0
+    ]
+    && buscarMateria($a, $crossSubject) === null
+    && buscarMateria($b, $subjectB) !== null,
+    'CROSS_TENANT_REFERENCE_CLEANUP'
+);
+
 echo "R39_PHP_TENANT_REPOSITORIES=PASS_"
     . $GLOBALS['r39_assertions']
     . "_TESTS\n";
