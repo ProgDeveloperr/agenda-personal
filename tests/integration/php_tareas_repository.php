@@ -360,6 +360,66 @@ checkTasksR39(
     'ASSERTION_COUNT_CONTRACT'
 );
 
+
+// R39-G3: service compatibility.
+
+$publicDelete = new ReflectionFunction(
+    'eliminarTareaIndividualR36F'
+);
+
+checkTasksR39(
+    $publicDelete->getNumberOfRequiredParameters() === 2
+    && (string) $publicDelete->getReturnType() === 'void',
+    'PUBLIC_DELETE_SIGNATURE_PRESERVED'
+);
+
+$internalDelete = new ReflectionFunction(
+    'tareasEliminarIndividualR39'
+);
+
+checkTasksR39(
+    $internalDelete->getNumberOfRequiredParameters() === 2
+    && (string) $internalDelete->getReturnType() === 'void',
+    'INTERNAL_DELETE_SERVICE_SIGNATURE'
+);
+
+rejectTasksR39(
+    fn() => tareasEliminarIndividualR39(
+        0, $taskA
+    ),
+    'SERVICE_INVALID_OWNER_REJECTED'
+);
+
+rejectTasksR39(
+    fn() => tareasEliminarIndividualR39(
+        $a, $taskB
+    ),
+    'SERVICE_CROSS_TENANT_DELETE_REJECTED'
+);
+
+rejectTasksR39(
+    fn() => tareasEliminarIndividualR39(
+        $a, $recurrentId
+    ),
+    'SERVICE_RECURRENT_DELETE_REJECTED'
+);
+
+$directTask = crearTarea(
+    $a,
+    'R39 G3 direct deletion test'
+);
+
+tareasEliminarIndividualR39(
+    $a, $directTask
+);
+
+checkTasksR39(
+    $directTask > 0
+    && buscarTarea($a, $directTask) === null
+    && buscarTarea($b, $taskB) !== null,
+    'DIRECT_SERVICE_DELETE_PRESERVES_OTHER_USER'
+);
+
 echo "R39_TASKS_REPOSITORY=PASS_"
     . $GLOBALS['r39_tasks_assertions']
     . "_TESTS\n";

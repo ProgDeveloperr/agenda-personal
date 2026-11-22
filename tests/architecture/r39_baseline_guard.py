@@ -14,12 +14,14 @@ SERVICE = "app/Modules/Materias/Service.php"
 POLICY = "app/Modules/Materias/DeletionPolicy.php"
 TAREAS_LEGACY = "app/tareas_repository.php"
 TAREAS_MODULE = "app/Modules/Tareas/Repository.php"
+TAREAS_SERVICE = "app/Modules/Tareas/Service.php"
 
 ALLOWED = {
     SERVICE,
     POLICY,
     TAREAS_LEGACY,
     TAREAS_MODULE,
+    TAREAS_SERVICE,
 }
 
 POLICY_SHA256 = "768fb40684a5c8980daa915ac0df1d7a97822a5e4d190f5a56835e2872dd3fcc"
@@ -198,11 +200,77 @@ try:
     ):
         fail("TAREAS_WRAPPER_CHANGED")
 
+
+    # R39-G3: reconstruct the exact deletion service
+    # from the original G1 function implementation.
+
+    deletion_marker = (
+        b"// ARK3360_R36F_TASK_DELETE_PILOT_REPOSITORY\n"
+    )
+
+    public_signature = (
+        b"function eliminarTareaIndividualR36F"
+        b"(int $userId, int $id): void\n"
+    )
+
+    internal_signature = (
+        b"function tareasEliminarIndividualR39"
+        b"(int $userId, int $id): void\n"
+    )
+
+    if expected_tareas_module.count(deletion_marker) != 1:
+        fail("TAREAS_DELETE_MARKER_CHANGED")
+
+    prefix, _, implementation = (
+        expected_tareas_module.partition(deletion_marker)
+    )
+
+    if not implementation.startswith(public_signature):
+        fail("TAREAS_DELETE_SIGNATURE_CHANGED")
+
+    if implementation.count(public_signature) != 1:
+        fail("TAREAS_DELETE_SIGNATURE_NOT_UNIQUE")
+
+    if not implementation.endswith(b"}\n"):
+        fail("TAREAS_DELETE_BODY_END_CHANGED")
+
+    expected_tareas_service = (
+        b"<?php\n\n"
+        b"declare(strict_types=1);\n\n"
+        + new_import + b"\n\n"
+        + deletion_marker
+        + implementation.replace(
+            public_signature,
+            internal_signature,
+            1
+        )
+    )
+
+    expected_tareas_module = (
+        prefix.rstrip(b"\n")
+        + b"\n\n"
+        + b"require_once __DIR__ . '/Service.php';\n\n"
+        + public_signature
+        + b"{\n"
+        + b"    tareasEliminarIndividualR39($userId, $id);\n"
+        + b"}\n"
+    )
+
     if (
         (ROOT / TAREAS_MODULE).read_bytes()
         != expected_tareas_module
     ):
         fail("TAREAS_IMPLEMENTATION_CHANGED")
+
+    if (
+        (ROOT / TAREAS_SERVICE).read_bytes()
+        != expected_tareas_service
+    ):
+        fail("TAREAS_SERVICE_IMPLEMENTATION_CHANGED")
+
+    print("R39_TAREAS_SERVICE_BODY=EXACT_G1_BASELINE")
+    print("R39_TAREAS_DELETE_SQL=UNCHANGED")
+    print("R39_TAREAS_RECURRENCE_GUARD=PRESERVED")
 
     print("R39_TAREAS_SOURCE=EXACT_G1_BASELINE")
     print("R39_TAREAS_SQL=UNCHANGED")
@@ -214,7 +282,7 @@ try:
     print("APPROVED_PATHS=EXACT")
     print("SQL_AND_TRANSACTIONS=PRESERVED")
     print("POLICY_CONTENT=VERIFIED")
-    print("R39_BASELINE_GUARD=PASS_MATERIAS_POLICY_AND_TAREAS_EXTRACTION")
+    print("R39_BASELINE_GUARD=PASS_MATERIAS_POLICY_AND_TAREAS_SERVICE")
 
 except OSError:
     fail("FILESYSTEM_ERROR")
