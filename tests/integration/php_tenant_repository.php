@@ -497,6 +497,78 @@ checkTenantR39(
     'CROSS_TENANT_REFERENCE_CLEANUP'
 );
 
+
+// R39-F5: explicit PDO provider contract.
+// Ensures that connection acquisition remains lazy.
+
+$serviceReflection = new ReflectionFunction(
+    'materiasEliminarSeguraR39'
+);
+
+$serviceParameters = $serviceReflection->getParameters();
+
+checkTenantR39(
+    count($serviceParameters) === 3
+    && (string) $serviceParameters[2]->getType()
+        === 'callable',
+    'SERVICE_PROVIDER_SIGNATURE'
+);
+
+$provider = static fn(): PDO => $pdo;
+
+$providerCalled = 0;
+
+$unusedProvider = static function ()
+    use (&$providerCalled, $pdo): PDO {
+    $providerCalled++;
+    return $pdo;
+};
+
+rejectTenantR39(
+    fn() => materiasEliminarSeguraR39(
+        0, $subjectA, $unusedProvider
+    ),
+    'SERVICE_INVALID_OWNER_REJECTED'
+);
+
+checkTenantR39(
+    $providerCalled === 0,
+    'SERVICE_INVALID_INPUT_DOES_NOT_CONNECT'
+);
+
+rejectTenantR39(
+    fn() => materiasEliminarSeguraR39(
+        $a, $subjectB, $provider
+    ),
+    'DIRECT_SERVICE_CROSS_USER_DENIED'
+);
+
+$pdo->beginTransaction();
+$nestedRejected = false;
+
+try {
+    materiasEliminarSeguraR39(
+        $a, $subjectA, $provider
+    );
+} catch (RuntimeException $exception) {
+    $nestedRejected = true;
+} finally {
+    if ($pdo->inTransaction()) {
+        $pdo->rollBack();
+    }
+}
+
+checkTenantR39(
+    $nestedRejected && !$pdo->inTransaction(),
+    'SERVICE_NESTED_TRANSACTION_REJECTED'
+);
+
+checkTenantR39(
+    buscarMateria($a, $subjectA) !== null
+    && buscarMateria($b, $subjectB) !== null,
+    'SERVICE_REJECTIONS_PRESERVE_DATA'
+);
+
 echo "R39_PHP_TENANT_REPOSITORIES=PASS_"
     . $GLOBALS['r39_assertions']
     . "_TESTS\n";

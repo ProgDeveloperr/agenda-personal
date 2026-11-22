@@ -93,3 +93,38 @@ requiere una fase posterior y pruebas adicionales.
 - 39 comprobaciones PHP/MariaDB.
 - Bootstrap SQL v11.
 - Ninguna modificacion productiva.
+
+## R39-F5 — Dependencia PDO explicita
+
+La funcion interna de eliminacion recibe un proveedor
+de conexiones PDO en lugar de llamar directamente a db().
+
+La funcion publica eliminarMateriaSeguraR36H mantiene
+su firma y entrega la funcion db como proveedor.
+
+El proveedor se evalua despues de validar los IDs.
+Esto preserva el orden anterior de validaciones.
+
+Se conservan:
+
+- El SQL original.
+- El control de propiedad.
+- El rechazo de transacciones anidadas.
+- Las reglas de eliminacion y desvinculacion.
+- La estructura de excepciones.
+- El wrapper publico original.
+
+Se agregan seis comprobaciones de integracion:
+
+- Contrato del proveedor.
+- Rechazo de identificador invalido.
+- Conexion diferida para entradas invalidas.
+- Rechazo de objeto perteneciente a otro usuario.
+- Rechazo de transaccion anidada.
+- Integridad de los datos tras los rechazos.
+
+Este cambio introduce inyeccion de dependencias,
+pero el servicio sigue utilizando SQL directamente.
+
+La separacion entre reglas de aplicacion y consultas
+SQL sigue siendo una tarea posterior.

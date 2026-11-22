@@ -188,5 +188,5 @@ require_once __DIR__ . '/Service.php';
 
 function eliminarMateriaSeguraR36H(int $userId, int $id): array
 {
-    return materiasEliminarSeguraR39($userId, $id);
+    return materiasEliminarSeguraR39($userId, $id, 'db');
 }

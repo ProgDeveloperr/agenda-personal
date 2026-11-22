@@ -2,16 +2,14 @@
 
 declare(strict_types=1);
 
-require_once dirname(__DIR__, 2) . '/database.php';
-
 // ARK3360_R36H_MATERIA_DELETE_REPOSITORY
-function materiasEliminarSeguraR39(int $userId, int $id): array
+function materiasEliminarSeguraR39(int $userId, int $id, callable $pdoProvider): array
 {
     if ($userId <= 0 || $id <= 0) {
         throw new InvalidArgumentException('Identificador inválido.');
     }
 
-    $pdo = db();
+    $pdo = $pdoProvider();
     if ($pdo->inTransaction()) {
         throw new RuntimeException('No se admite una eliminación anidada.');
     }
