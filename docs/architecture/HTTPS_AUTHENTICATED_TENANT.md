@@ -1,0 +1,38 @@
+# R39-H2C3B — HTTPS autenticado con MariaDB efimera
+
+## Garantias verificadas por el ejecutor
+
+- Se reutiliza el ejecutor MariaDB v11 existente sin modificar su codigo.
+- Se verifica su hash SHA-256 antes de integrar temporalmente las pruebas.
+- MariaDB utiliza `--network=none` y almacenamiento `tmpfs`.
+- El PHP de pruebas comparte exclusivamente la red del contenedor temporal.
+- El servidor HTTP y el proxy TLS escuchan solo en loopback.
+- El cliente valida el certificado TLS autofirmado de la prueba.
+- El codigo de desarrollo se monta exclusivamente en modo lectura.
+- Las claves y contrasenas sinteticas permanecen en tmpfs.
+- La configuracion temporal se borra al salir, incluidos casos de error.
+- No se publican puertos, no se alteran bases de produccion, no se hace push.
+
+## Escenarios
+
+Tres identidades sinteticas: A, B y ADMIN. Se generan contrasenas nuevas
+para esta ejecucion y se actualizan exclusivamente filas de la base
+`agenda_r39_staging` ya creada por el ejecutor existente.
+
+- Login con credenciales validas y token CSRF valido.
+- Rechazo de token de otra sesion, aun con credenciales correctas.
+- Rotacion de tokens CSRF al autenticarse.
+- Consultas API con aislamiento de datos por propietario.
+- Pantallas de tareas privadas y diferenciadas.
+- Acceso ADMIN rechazado a USER y permitido a ADMIN.
+- POST de eliminacion sin CSRF y con CSRF cruzado: sin efectos.
+- Intento de eliminar una tarea de otro propietario: sin efectos.
+- Eliminacion propia con CSRF valido: efecto confirmado por MariaDB.
+- Logout sin romper las sesiones de otros usuarios.
+
+## Limites
+
+La prueba no analiza todos los endpoints ni las condiciones de carrera.
+No valida MFA habilitada ni sustituye una auditoria de seguridad SaaS.
+El proxy TLS es solo un componente de instrumentacion de test.
+No debe utilizarse para produccion.

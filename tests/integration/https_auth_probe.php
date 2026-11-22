@@ -1,0 +1,494 @@
+<?php
+declare(strict_types=1);
+
+// Requests are sent exclusively to TLS loopback within the disposable namespace.
+const BASE_R39 = 'https://r39.test.invalid:18443';
+const TEST_DB_R39 = 'agenda_r39_staging';
+
+$settings = parse_ini_file('/run/agenda/agenda.env', false, INI_SCANNER_RAW);
+
+if (!is_array($settings)
+    || ($settings['DB_NAME'] ?? '') !== TEST_DB_R39
+    || ($settings['AGENDA_PUBLIC_HOST'] ?? '') !== 'r39.test.invalid'
+    || !in_array(($settings['DB_HOST'] ?? ''), ['127.0.0.1', 'localhost'], true)) {
+    throw new RuntimeException('Unsafe test configuration.');
+}
+
+$accounts = json_decode(
+    (string)file_get_contents('/tmp/r39-h2c3-accounts.json'),
+    true,
+    512,
+    JSON_THROW_ON_ERROR
+);
+
+if (!is_array($accounts) || array_keys($accounts) !== ['a', 'b', 'admin']) {
+    throw new RuntimeException('Synthetic accounts not available.');
+}
+
+require_once '/var/www/app/database.php';
+
+$db = db();
+
+if ($db->query('SELECT DATABASE()')->fetchColumn() !== TEST_DB_R39) {
+    throw new RuntimeException('Unexpected test database.');
+}
+
+$checks = 0;
+
+function checkR39(bool $ok, string $label): void
+{
+    global $checks;
+
+    if (!$ok) {
+        fwrite(STDERR, "FAIL: {$label}\n");
+        exit(1);
+    }
+
+    $checks++;
+    echo "PASS: {$label}\n";
+}
+
+function clientR39(): CurlHandle
+{
+    $c = curl_init();
+
+    if (!$c instanceof CurlHandle) {
+        throw new RuntimeException('curl init failed');
+    }
+
+    curl_setopt_array($c, [
+        CURLOPT_RETURNTRANSFER => true,
+        CURLOPT_HEADER => true,
+        CURLOPT_FOLLOWLOCATION => false,
+        CURLOPT_CONNECTTIMEOUT => 5,
+        CURLOPT_TIMEOUT => 20,
+        CURLOPT_SSL_VERIFYPEER => true,
+        CURLOPT_SSL_VERIFYHOST => 2,
+        CURLOPT_CAINFO => '/tmp/r39-cert.pem',
+        CURLOPT_RESOLVE => [
+            'r39.test.invalid:18443:127.0.0.1'
+        ],
+        CURLOPT_PROXY => '',
+        CURLOPT_NOPROXY => '*',
+        CURLOPT_COOKIEFILE => '',
+        CURLOPT_HTTP_VERSION => CURL_HTTP_VERSION_1_1,
+    ]);
+
+    return $c;
+}
+
+function requestR39(
+    CurlHandle $c,
+    string $path,
+    ?array $post = null
+): array {
+    if (!str_starts_with($path, '/')) {
+        throw new LogicException('Invalid test URL');
+    }
+
+    curl_setopt($c, CURLOPT_URL, BASE_R39 . $path);
+
+    if ($post !== null) {
+        curl_setopt($c, CURLOPT_POST, true);
+        curl_setopt($c, CURLOPT_POSTFIELDS, http_build_query($post));
+    } else {
+        curl_setopt($c, CURLOPT_HTTPGET, true);
+    }
+
+    $raw = curl_exec($c);
+
+    if (!is_string($raw)) {
+        fwrite(
+            STDERR,
+            "FAIL: HTTPS_TRANSPORT: " . curl_error($c) . "\n"
+        );
+        exit(1);
+    }
+
+    $size = (int)curl_getinfo($c, CURLINFO_HEADER_SIZE);
+
+    return [
+        'status' => (int)curl_getinfo($c, CURLINFO_RESPONSE_CODE),
+        'verify' => (int)curl_getinfo($c, CURLINFO_SSL_VERIFYRESULT),
+        'headers' => substr($raw, 0, $size),
+        'body' => substr($raw, $size),
+    ];
+}
+
+function csrfR39(string $html): ?string
+{
+    return preg_match(
+        '/name="csrf_token"\s+value="([a-f0-9]{64})"/',
+        $html,
+        $m
+    ) === 1 ? $m[1] : null;
+}
+
+function taskExistsR39(int $id, int $owner): bool
+{
+    global $db;
+
+    $q = $db->prepare(
+        'SELECT COUNT(*) FROM tareas WHERE id = :id AND user_id = :owner'
+    );
+    $q->execute([
+        'id' => $id,
+        'owner' => $owner,
+    ]);
+
+    return (int)$q->fetchColumn() === 1;
+}
+
+$a = clientR39();
+$b = clientR39();
+$admin = clientR39();
+
+$loginA = requestR39($a, '/login.php');
+$loginB = requestR39($b, '/login.php');
+$loginAdmin = requestR39($admin, '/login.php');
+
+checkR39(
+    $loginA['status'] === 200,
+    'A_LOGIN_GET_200'
+);
+checkR39(
+    $loginB['status'] === 200,
+    'B_LOGIN_GET_200'
+);
+checkR39(
+    $loginAdmin['status'] === 200,
+    'ADMIN_LOGIN_GET_200'
+);
+
+checkR39(
+    $loginA['verify'] === 0
+    && $loginB['verify'] === 0
+    && $loginAdmin['verify'] === 0,
+    'TLS_VERIFIED_FOR_THREE_SESSIONS'
+);
+
+$tokenA = csrfR39($loginA['body']);
+$tokenB = csrfR39($loginB['body']);
+$tokenAdmin = csrfR39($loginAdmin['body']);
+
+checkR39(
+    $tokenA !== null
+    && $tokenB !== null
+    && $tokenAdmin !== null
+    && count(array_unique([
+        $tokenA,
+        $tokenB,
+        $tokenAdmin,
+    ])) === 3,
+    'THREE_INDEPENDENT_PREAUTH_CSRF_TOKENS'
+);
+
+$bad = requestR39($a, '/login.php', [
+    'username' => $accounts['a']['username'],
+    'password' => $accounts['a']['password'],
+    'csrf_token' => $tokenB,
+]);
+
+checkR39(
+    $bad['status'] === 200
+    && str_contains($bad['body'], 'No se pudo iniciar sesión'),
+    'A_VALID_CREDENTIALS_WITH_B_CSRF_REJECTED'
+);
+
+$bad = requestR39($b, '/login.php', [
+    'username' => $accounts['b']['username'],
+    'password' => $accounts['b']['password'],
+    'csrf_token' => $tokenA,
+]);
+
+checkR39(
+    $bad['status'] === 200
+    && str_contains($bad['body'], 'No se pudo iniciar sesión'),
+    'B_VALID_CREDENTIALS_WITH_A_CSRF_REJECTED'
+);
+
+foreach (
+    [
+        'a' => [$a, $tokenA],
+        'b' => [$b, $tokenB],
+        'admin' => [$admin, $tokenAdmin],
+    ] as $label => [$client, $token]
+) {
+    $result = requestR39($client, '/login.php', [
+        'username' => $accounts[$label]['username'],
+        'password' => $accounts[$label]['password'],
+        'csrf_token' => $token,
+    ]);
+
+    checkR39(
+        $result['status'] === 303
+        && stripos(
+            $result['headers'],
+            'Location: /'
+        ) !== false,
+        strtoupper($label) . '_VALID_LOGIN_303'
+    );
+}
+
+$searchA = requestR39(
+    $a,
+    '/api/search.php?q=R39H2C3'
+);
+
+$searchB = requestR39(
+    $b,
+    '/api/search.php?q=R39H2C3'
+);
+
+checkR39(
+    $searchA['status'] === 200,
+    'AUTHENTICATED_A_SEARCH_200'
+);
+checkR39(
+    $searchB['status'] === 200,
+    'AUTHENTICATED_B_SEARCH_200'
+);
+
+checkR39(
+    str_contains(
+        $searchA['body'],
+        $accounts['a']['marker']
+    )
+    && !str_contains(
+        $searchA['body'],
+        $accounts['b']['marker']
+    ),
+    'A_SEARCH_NO_CROSS_TENANT_LEAK'
+);
+
+checkR39(
+    str_contains(
+        $searchB['body'],
+        $accounts['b']['marker']
+    )
+    && !str_contains(
+        $searchB['body'],
+        $accounts['a']['marker']
+    ),
+    'B_SEARCH_NO_CROSS_TENANT_LEAK'
+);
+
+$pageA = requestR39($a, '/tareas.php');
+$pageB = requestR39($b, '/tareas.php');
+
+$csrfA = csrfR39($pageA['body']);
+$csrfB = csrfR39($pageB['body']);
+
+checkR39(
+    $pageA['status'] === 200
+    && $csrfA !== null
+    && str_contains(
+        $pageA['body'],
+        $accounts['a']['marker']
+    )
+    && !str_contains(
+        $pageA['body'],
+        $accounts['b']['marker']
+    ),
+    'A_PRIVATE_TASK_PAGE_AND_CSRF'
+);
+
+checkR39(
+    $pageB['status'] === 200
+    && $csrfB !== null
+    && str_contains(
+        $pageB['body'],
+        $accounts['b']['marker']
+    )
+    && !str_contains(
+        $pageB['body'],
+        $accounts['a']['marker']
+    ),
+    'B_PRIVATE_TASK_PAGE_AND_CSRF'
+);
+
+checkR39(
+    $csrfA !== $csrfB
+    && $csrfA !== $tokenA
+    && $csrfB !== $tokenB,
+    'POSTLOGIN_CSRF_ROTATED_AND_ISOLATED'
+);
+
+$systemB = requestR39($b, '/sistema.php');
+
+checkR39(
+    $systemB['status'] === 403,
+    'USER_B_ADMIN_ROUTE_DENIED_403'
+);
+
+$systemA = requestR39($a, '/sistema.php');
+
+checkR39(
+    $systemA['status'] === 403,
+    'USER_A_ADMIN_ROUTE_DENIED_403'
+);
+
+$systemAdmin = requestR39(
+    $admin,
+    '/sistema.php'
+);
+
+checkR39(
+    $systemAdmin['status'] === 200,
+    'SYNTHETIC_ADMIN_ROUTE_ALLOWED_200'
+);
+
+$delete = [
+    'accion' => 'r36f_eliminar_tarea',
+    'id' => (string)$accounts['a']['delete_id'],
+    'confirmacion' => 'ELIMINAR_DEFINITIVAMENTE',
+];
+
+checkR39(
+    taskExistsR39(
+        $accounts['a']['delete_id'],
+        $accounts['a']['id']
+    ),
+    'A_DISPOSABLE_DELETE_FIXTURE_PRESENT'
+);
+
+$missing = requestR39(
+    $a,
+    '/tareas.php',
+    $delete
+);
+
+checkR39(
+    $missing['status'] === 403
+    && taskExistsR39(
+        $accounts['a']['delete_id'],
+        $accounts['a']['id']
+    ),
+    'DELETE_WITHOUT_CSRF_DENIED_AND_PRESERVED'
+);
+
+$crossCsrf = requestR39(
+    $a,
+    '/tareas.php',
+    $delete + ['csrf_token' => $csrfB]
+);
+
+checkR39(
+    $crossCsrf['status'] === 403
+    && taskExistsR39(
+        $accounts['a']['delete_id'],
+        $accounts['a']['id']
+    ),
+    'DELETE_WITH_OTHER_SESSION_CSRF_DENIED_AND_PRESERVED'
+);
+
+$foreignDelete = $delete;
+$foreignDelete['id'] = (string)$accounts['b']['task_id'];
+$foreignDelete['csrf_token'] = $csrfA;
+
+$foreignResult = requestR39(
+    $a,
+    '/tareas.php',
+    $foreignDelete
+);
+
+checkR39(
+    $foreignResult['status'] === 303
+    && taskExistsR39(
+        $accounts['b']['task_id'],
+        $accounts['b']['id']
+    ),
+    'FOREIGN_TASK_DELETE_REJECTED_AND_PRESERVED'
+);
+
+$ownDelete = requestR39(
+    $a,
+    '/tareas.php',
+    $delete + ['csrf_token' => $csrfA]
+);
+
+checkR39(
+    $ownDelete['status'] === 303
+    && !taskExistsR39(
+        $accounts['a']['delete_id'],
+        $accounts['a']['id']
+    )
+    && taskExistsR39(
+        $accounts['b']['task_id'],
+        $accounts['b']['id']
+    ),
+    'OWN_TASK_DELETE_SUCCEEDS_FOREIGN_PRESERVED'
+);
+
+$getLogout = requestR39(
+    $a,
+    '/logout.php'
+);
+
+checkR39(
+    $getLogout['status'] === 405,
+    'AUTHENTICATED_LOGOUT_GET_REJECTED'
+);
+
+$logout = requestR39(
+    $a,
+    '/logout.php',
+    ['csrf_token' => $csrfA]
+);
+
+checkR39(
+    $logout['status'] === 303
+    && stripos(
+        $logout['headers'],
+        'Location: /login.php'
+    ) !== false,
+    'AUTHENTICATED_LOGOUT_POST_VALID_CSRF'
+);
+
+$afterA = requestR39(
+    $a,
+    '/api/search.php?q=R39H2C3'
+);
+
+$afterB = requestR39(
+    $b,
+    '/api/search.php?q=R39H2C3'
+);
+
+checkR39(
+    $afterA['status'] === 401,
+    'LOGGED_OUT_A_API_DENIED'
+);
+
+checkR39(
+    $afterB['status'] === 200
+    && str_contains(
+        $afterB['body'],
+        $accounts['b']['marker']
+    ),
+    'B_SESSION_UNAFFECTED_BY_A_LOGOUT'
+);
+
+$afterAdmin = requestR39(
+    $admin,
+    '/api/search.php?q=R39H2C3'
+);
+
+checkR39(
+    $afterAdmin['status'] === 200,
+    'ADMIN_SESSION_UNAFFECTED_BY_A_LOGOUT'
+);
+
+if ($checks !== 30) {
+    fwrite(
+        STDERR,
+        "FAIL: ASSERTION_COUNT: actual={$checks}, expected=30\n"
+    );
+    exit(1);
+}
+
+echo "R39_HTTPS_AUTHENTICATED=PASS_30_TESTS\n";
+
+curl_close($a);
+curl_close($b);
+curl_close($admin);
