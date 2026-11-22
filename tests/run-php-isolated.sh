@@ -88,5 +88,9 @@ sudo docker run \
         echo "[MATERIAS BUSINESS POLICY]"
         php tests/characterization/materias_deletion_policy.php
 
+        echo
+        echo "[TAREAS DELETION POLICY]"
+        php tests/characterization/tareas_deletion_policy.php
+
         echo "R39_PHP_TEST_SUITE=PASS"
     '

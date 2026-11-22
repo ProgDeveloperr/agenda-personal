@@ -85,3 +85,28 @@ de 27 a 33 comprobaciones.
 
 Esta fase no separa todavia las consultas SQL
 de la coordinacion del servicio.
+
+## R39-G4 — Politica pura de eliminacion
+
+Se introduce `app/Modules/Tareas/DeletionPolicy.php`.
+
+Reglas extraidas:
+
+- Identificadores de usuario y tarea validos.
+- Rechazo de tarea inexistente o ajena.
+- Prohibicion de borrar tareas recurrentes.
+- Verificacion de una unica fila eliminada.
+
+La politica no utiliza PDO ni consultas SQL.
+
+El servicio conserva los mismos SELECT y DELETE,
+la transaccion, FOR UPDATE, commit y rollback.
+
+Se mantienen los tipos de excepcion y mensajes.
+
+Se incorporan trece pruebas independientes de
+MariaDB y deben seguir pasando las 33 pruebas
+de integracion de Tareas y 45 de Materias.
+
+No se modifican paginas HTTP, sesiones ni frontend.
+No se realiza despliegue productivo.

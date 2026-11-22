@@ -4,6 +4,7 @@
 from pathlib import Path
 import hashlib
 import subprocess
+import hashlib
 import sys
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -15,6 +16,7 @@ POLICY = "app/Modules/Materias/DeletionPolicy.php"
 TAREAS_LEGACY = "app/tareas_repository.php"
 TAREAS_MODULE = "app/Modules/Tareas/Repository.php"
 TAREAS_SERVICE = "app/Modules/Tareas/Service.php"
+TAREAS_POLICY = "app/Modules/Tareas/DeletionPolicy.php"
 
 ALLOWED = {
     SERVICE,
@@ -22,6 +24,7 @@ ALLOWED = {
     TAREAS_LEGACY,
     TAREAS_MODULE,
     TAREAS_SERVICE,
+    TAREAS_POLICY,
 }
 
 POLICY_SHA256 = "768fb40684a5c8980daa915ac0df1d7a97822a5e4d190f5a56835e2872dd3fcc"
@@ -262,11 +265,71 @@ try:
     ):
         fail("TAREAS_IMPLEMENTATION_CHANGED")
 
+
+    # R39-G4: reconstruct the original service from
+    # the G3 guard, then apply only approved replacements.
+
+    if expected_tareas_service != git(
+        "show",
+        "a22d05d:app/Modules/Tareas/Service.php"
+    ):
+        fail("G3_SERVICE_BASELINE_DRIFT")
+
+    if expected_tareas_service.count(b'declare(strict_types=1);\n\n') != 1:
+        fail("G4_RULE_0_SOURCE_CHANGED")
+    expected_tareas_service = expected_tareas_service.replace(
+        b'declare(strict_types=1);\n\n',
+        b"declare(strict_types=1);\n\nrequire_once __DIR__ . '/DeletionPolicy.php';\n\n",
+        1
+    )
+
+    if expected_tareas_service.count(b"    if ($userId <= 0 || $id <= 0) {\n        throw new InvalidArgumentException('Identificador inv\xc3\xa1lido.');\n    }") != 1:
+        fail("G4_RULE_1_SOURCE_CHANGED")
+    expected_tareas_service = expected_tareas_service.replace(
+        b"    if ($userId <= 0 || $id <= 0) {\n        throw new InvalidArgumentException('Identificador inv\xc3\xa1lido.');\n    }",
+        b'    \\Agenda\\Modules\\Tareas\\DeletionPolicy::assertIdentifiers($userId, $id);',
+        1
+    )
+
+    if expected_tareas_service.count(b"        if (!is_array($fila)) {\n            throw new InvalidArgumentException('La tarea no existe o no te pertenece.');\n        }") != 1:
+        fail("G4_RULE_2_SOURCE_CHANGED")
+    expected_tareas_service = expected_tareas_service.replace(
+        b"        if (!is_array($fila)) {\n            throw new InvalidArgumentException('La tarea no existe o no te pertenece.');\n        }",
+        b'        \\Agenda\\Modules\\Tareas\\DeletionPolicy::assertTaskFound($fila);',
+        1
+    )
+
+    if expected_tareas_service.count(b"        if ($fila['serie_id'] !== null) {\n            throw new InvalidArgumentException(\n                'La eliminaci\xc3\xb3n de tareas recurrentes todav\xc3\xada no est\xc3\xa1 habilitada.'\n            );\n        }") != 1:
+        fail("G4_RULE_3_SOURCE_CHANGED")
+    expected_tareas_service = expected_tareas_service.replace(
+        b"        if ($fila['serie_id'] !== null) {\n            throw new InvalidArgumentException(\n                'La eliminaci\xc3\xb3n de tareas recurrentes todav\xc3\xada no est\xc3\xa1 habilitada.'\n            );\n        }",
+        b"        \\Agenda\\Modules\\Tareas\\DeletionPolicy::assertNonRecurring(\n            $fila['serie_id']\n        );",
+        1
+    )
+
+    if expected_tareas_service.count(b"        if ($eliminar->rowCount() !== 1) {\n            throw new RuntimeException('No se pudo verificar la eliminaci\xc3\xb3n.');\n        }") != 1:
+        fail("G4_RULE_4_SOURCE_CHANGED")
+    expected_tareas_service = expected_tareas_service.replace(
+        b"        if ($eliminar->rowCount() !== 1) {\n            throw new RuntimeException('No se pudo verificar la eliminaci\xc3\xb3n.');\n        }",
+        b'        \\Agenda\\Modules\\Tareas\\DeletionPolicy::assertOneDeleted(\n            $eliminar->rowCount()\n        );',
+        1
+    )
+
+
     if (
         (ROOT / TAREAS_SERVICE).read_bytes()
         != expected_tareas_service
     ):
-        fail("TAREAS_SERVICE_IMPLEMENTATION_CHANGED")
+        fail("TAREAS_SERVICE_POLICY_EXTRACTION_CHANGED")
+
+    if hashlib.sha256(
+        (ROOT / TAREAS_POLICY).read_bytes()
+    ).hexdigest() != "42f7c926b085cdabaebfc40a25cca59623f2076eb2116c3be36dfce2e11c6058":
+        fail("TAREAS_POLICY_CONTENT_CHANGED")
+
+    print("R39_TAREAS_POLICY=EXACT_APPROVED_RULES")
+    print("R39_TAREAS_SQL=PRESERVED")
+    print("R39_TAREAS_RECURRENCE_GUARD=PRESERVED")
 
     print("R39_TAREAS_SERVICE_BODY=EXACT_G1_BASELINE")
     print("R39_TAREAS_DELETE_SQL=UNCHANGED")
@@ -282,7 +345,7 @@ try:
     print("APPROVED_PATHS=EXACT")
     print("SQL_AND_TRANSACTIONS=PRESERVED")
     print("POLICY_CONTENT=VERIFIED")
-    print("R39_BASELINE_GUARD=PASS_MATERIAS_POLICY_AND_TAREAS_SERVICE")
+    print("R39_BASELINE_GUARD=PASS_MATERIAS_AND_TAREAS_POLICIES")
 
 except OSError:
     fail("FILESYSTEM_ERROR")
