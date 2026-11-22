@@ -1,18 +1,20 @@
 #!/usr/bin/env python3
-"""R39: exact runtime guard for injected Materias service."""
+"""R39: exact guard for Materias policy extraction."""
 
 from pathlib import Path
+import hashlib
 import subprocess
 import sys
 
 ROOT = Path(__file__).resolve().parents[2]
-BASE = "0ea82b7283b5d2a19c34391a6985d2c57f158a2f"
+BASE = "588db64"
 BRANCH = "refactor/r39-architecture"
 
-LEGACY = "app/materias_repository.php"
-REPO = "app/Modules/Materias/Repository.php"
 SERVICE = "app/Modules/Materias/Service.php"
-ALLOWED = {LEGACY, REPO, SERVICE}
+POLICY = "app/Modules/Materias/DeletionPolicy.php"
+ALLOWED = {SERVICE, POLICY}
+
+POLICY_SHA256 = "768fb40684a5c8980daa915ac0df1d7a97822a5e4d190f5a56835e2872dd3fcc"
 
 
 def fail(reason):
@@ -22,158 +24,125 @@ def fail(reason):
 
 
 def git(*args):
-    p = subprocess.run(
+    result = subprocess.run(
         ["git", "-C", str(ROOT), *args],
         capture_output=True,
     )
-    if p.returncode:
+
+    if result.returncode:
         fail("GIT_COMMAND_FAILED")
-    return p.stdout
+
+    return result.stdout
 
 
 try:
     if git("branch", "--show-current").decode().strip() != BRANCH:
         fail("WRONG_BRANCH")
 
-    p = subprocess.run(
+    result = subprocess.run(
         [
             "git", "-C", str(ROOT),
-            "merge-base", "--is-ancestor", BASE, "HEAD",
+            "merge-base", "--is-ancestor",
+            BASE, "HEAD",
         ],
         capture_output=True,
     )
 
-    if p.returncode:
+    if result.returncode:
         fail("BASE_NOT_ANCESTOR")
 
     changed = set(
         git(
             "diff", "--no-renames", "--name-only",
-            BASE, "--", "app", "public", "database"
+            BASE, "--", "app", "public", "database",
         ).decode().splitlines()
     )
 
     untracked = set(
         git(
             "ls-files", "--others", "--exclude-standard",
-            "--", "app", "public", "database"
+            "--", "app", "public", "database",
         ).decode().splitlines()
     )
 
     if changed | untracked != ALLOWED:
         fail("UNAPPROVED_RUNTIME_PATHS")
 
-    for path in ALLOWED:
-        target = ROOT / path
-        if not target.is_file() or target.is_symlink():
-            fail("INVALID_RUNTIME_FILE")
+    for relative in ALLOWED:
+        path = ROOT / relative
+        if not path.is_file() or path.is_symlink():
+            fail("INVALID_RUNTIME_PATH")
 
-    for directory in ("app/Modules", "app/Modules/Materias"):
-        target = ROOT / directory
-        if not target.is_dir() or target.is_symlink():
-            fail("INVALID_MODULE_DIRECTORY")
+    old_service = git("show", BASE + ":" + SERVICE)
 
-    original = git("show", BASE + ":" + LEGACY)
+    header = b"declare(strict_types=1);\n\n"
 
-    old_import = b"require_once __DIR__ . '/database.php';"
-    new_import = (
-        b"require_once dirname(__DIR__, 2)"
-        b" . '/database.php';"
-    )
-
-    marker = (
-        b"// ARK3360_R36H_MATERIA_DELETE_REPOSITORY\n"
-    )
-
-    public_sig = (
-        b"function eliminarMateriaSeguraR36H"
-        b"(int $userId, int $id): array\n"
-    )
-
-    internal_sig = (
-        b"function materiasEliminarSeguraR39"
-        b"(int $userId, int $id): array\n"
-    )
-
-    injected_sig = (
-        b"function materiasEliminarSeguraR39"
-        b"(int $userId, int $id, callable $pdoProvider): array\n"
-    )
-
-    if original.count(old_import) != 1:
-        fail("BASE_IMPORT_MISMATCH")
-
-    module_source = original.replace(
-        old_import, new_import, 1
-    )
-
-    if module_source.count(marker) != 1:
-        fail("BASE_MARKER_MISMATCH")
-
-    prefix, _, implementation = module_source.partition(
-        marker
-    )
-
-    if not implementation.startswith(public_sig):
-        fail("BASE_FUNCTION_MISMATCH")
-
-    if implementation.count(b"    $pdo = db();\n") != 1:
-        fail("BASE_CONNECTION_CALL_MISMATCH")
-
-    old_call = b"return materiasEliminarSeguraR39($userId, $id);"
-    new_call = (
-        b"return materiasEliminarSeguraR39"
-        b"($userId, $id, 'db');"
-    )
-
-    expected_legacy = (
-        b"<?php\n\n"
+    injection = (
         b"declare(strict_types=1);\n\n"
-        b"require_once __DIR__"
-        b" . '/Modules/Materias/Repository.php';\n"
+        b"require_once __DIR__ . '/DeletionPolicy.php';\n\n"
     )
 
-    expected_repo = (
-        prefix.rstrip(b"\n")
-        + b"\n\n"
-        + b"require_once __DIR__ . '/Service.php';\n\n"
-        + public_sig
-        + b"{\n"
-        + b"    " + new_call + b"\n"
-        + b"}\n"
-    )
+    if old_service.count(header) != 1:
+        fail("SERVICE_HEADER_CHANGED")
 
-    expected_service = (
-        b"<?php\n\n"
-        b"declare(strict_types=1);\n\n"
-        + marker
-        + implementation
-        .replace(public_sig, injected_sig, 1)
-        .replace(
-            b"    $pdo = db();\n",
-            b"    $pdo = $pdoProvider();\n",
-            1
+    expected = old_service.replace(header, injection, 1)
+
+    pairs = [
+        (
+            """    if ($userId <= 0 || $id <= 0) {
+        throw new InvalidArgumentException('Identificador inválido.');
+    }""",
+            """    \\Agenda\\Modules\\Materias\\DeletionPolicy::assertIdentifiers($userId, $id);""",
+        ),
+        (
+            """            if ((int) $cruce->fetchColumn() !== 0) {
+                throw new RuntimeException(
+                    'Se detectaron referencias de otros usuarios. '
+                    . 'El borrado fue bloqueado por seguridad.'
+                );
+            }""",
+            """            \\Agenda\\Modules\\Materias\\DeletionPolicy::assertNoCrossTenantReferences(
+                (int) $cruce->fetchColumn()
+            );""",
+        ),
+        (
+            """        if ($eventos > 0) {
+            throw new InvalidArgumentException(
+                'No se puede eliminar esta materia: tiene ' . $eventos
+                . ' evento(s) académico(s) asociado(s). '
+                . 'Eliminá primero esos eventos desde Agenda, '
+                . 'o conservá la materia desactivada.'
+            );
+        }""",
+            """        \\Agenda\\Modules\\Materias\\DeletionPolicy::assertNoLinkedEvents($eventos);""",
+        ),
+    ]
+
+    for old, new in pairs:
+        old_bytes = old.encode("utf-8")
+        if expected.count(old_bytes) != 1:
+            fail("SOURCE_RULE_CHANGED")
+        expected = expected.replace(
+            old_bytes, new.encode("utf-8"), 1
         )
-    )
 
-    expected = {
-        LEGACY: expected_legacy,
-        REPO: expected_repo,
-        SERVICE: expected_service,
-    }
+    if (ROOT / SERVICE).read_bytes() != expected:
+        fail("SERVICE_NOT_EXACT_EXTRACTION")
 
-    for relative, content in expected.items():
-        if (ROOT / relative).read_bytes() != content:
-            fail("RUNTIME_CONTENT_MISMATCH")
+    actual_policy_sha = hashlib.sha256(
+        (ROOT / POLICY).read_bytes()
+    ).hexdigest()
+
+    if actual_policy_sha != POLICY_SHA256:
+        fail("POLICY_CONTENT_CHANGED")
 
     print("R39_BASELINE_BRANCH=PASS")
     print("R39_BASELINE_ANCESTOR=PASS")
-    print("RUNTIME_CHANGED_FILES=3")
-    print("ALLOWED_RUNTIME_PATHS=EXACT")
-    print("PUBLIC_FUNCTION_SIGNATURE=PRESERVED")
-    print("SERVICE_PDO_PROVIDER=EXPLICIT")
-    print("ORIGINAL_SQL_AND_TRANSACTION_RULES=PRESERVED")
-    print("R39_BASELINE_GUARD=PASS_SCOPED_MATERIAS_DI")
+    print("RUNTIME_CHANGED_FROM_F5=2")
+    print("APPROVED_PATHS=EXACT")
+    print("SQL_AND_TRANSACTIONS=PRESERVED")
+    print("POLICY_CONTENT=VERIFIED")
+    print("R39_BASELINE_GUARD=PASS_SCOPED_MATERIAS_POLICY")
 
 except OSError:
     fail("FILESYSTEM_ERROR")

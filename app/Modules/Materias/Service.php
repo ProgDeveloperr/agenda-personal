@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
+require_once __DIR__ . '/DeletionPolicy.php';
+
 // ARK3360_R36H_MATERIA_DELETE_REPOSITORY
 function materiasEliminarSeguraR39(int $userId, int $id, callable $pdoProvider): array
 {
-    if ($userId <= 0 || $id <= 0) {
-        throw new InvalidArgumentException('Identificador inválido.');
-    }
+    \Agenda\Modules\Materias\DeletionPolicy::assertIdentifiers($userId, $id);
 
     $pdo = $pdoProvider();
     if ($pdo->inTransaction()) {
@@ -53,24 +53,14 @@ function materiasEliminarSeguraR39(int $userId, int $id, callable $pdoProvider):
             );
             $cruce->execute(['id' => $id, 'user_id' => $userId]);
 
-            if ((int) $cruce->fetchColumn() !== 0) {
-                throw new RuntimeException(
-                    'Se detectaron referencias de otros usuarios. '
-                    . 'El borrado fue bloqueado por seguridad.'
-                );
-            }
+            \Agenda\Modules\Materias\DeletionPolicy::assertNoCrossTenantReferences(
+                (int) $cruce->fetchColumn()
+            );
         }
 
         $eventos = $contar('eventos_academicos');
 
-        if ($eventos > 0) {
-            throw new InvalidArgumentException(
-                'No se puede eliminar esta materia: tiene ' . $eventos
-                . ' evento(s) académico(s) asociado(s). '
-                . 'Eliminá primero esos eventos desde Agenda, '
-                . 'o conservá la materia desactivada.'
-            );
-        }
+        \Agenda\Modules\Materias\DeletionPolicy::assertNoLinkedEvents($eventos);
 
         $tareas = $contar('tareas');
         $series = $contar('series_tareas');

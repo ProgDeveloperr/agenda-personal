@@ -84,5 +84,9 @@ sudo docker run \
         php tests/characterization/registration_buckets.php
 
         echo
+        echo
+        echo "[MATERIAS BUSINESS POLICY]"
+        php tests/characterization/materias_deletion_policy.php
+
         echo "R39_PHP_TEST_SUITE=PASS"
     '

@@ -128,3 +128,29 @@ pero el servicio sigue utilizando SQL directamente.
 
 La separacion entre reglas de aplicacion y consultas
 SQL sigue siendo una tarea posterior.
+
+## R39-F6 — Reglas de dominio independientes
+
+Se incorpora `DeletionPolicy.php` con tres reglas
+puras para la eliminacion segura de Materias:
+
+- Validacion de identificadores.
+- Rechazo de referencias cruzadas entre usuarios.
+- Bloqueo del borrado con eventos asociados.
+
+Las reglas no dependen de PDO ni de MariaDB.
+
+`Service.php` conserva las consultas, los bloqueos
+FOR UPDATE, las transacciones y la gestion de rollback.
+
+Las excepciones y sus mensajes se mantienen.
+
+El archivo publico del repositorio y el wrapper
+de compatibilidad permanecen intactos.
+
+Se agregan diez pruebas de reglas sin base de datos.
+Las 45 pruebas PHP/MariaDB existentes deben continuar
+aprobadas.
+
+Esta fase no introduce todavia una interfaz de
+persistencia ni un modelo completo de dominio.
