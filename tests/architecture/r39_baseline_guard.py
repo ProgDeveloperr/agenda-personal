@@ -12,7 +12,15 @@ BRANCH = "refactor/r39-architecture"
 
 SERVICE = "app/Modules/Materias/Service.php"
 POLICY = "app/Modules/Materias/DeletionPolicy.php"
-ALLOWED = {SERVICE, POLICY}
+TAREAS_LEGACY = "app/tareas_repository.php"
+TAREAS_MODULE = "app/Modules/Tareas/Repository.php"
+
+ALLOWED = {
+    SERVICE,
+    POLICY,
+    TAREAS_LEGACY,
+    TAREAS_MODULE,
+}
 
 POLICY_SHA256 = "768fb40684a5c8980daa915ac0df1d7a97822a5e4d190f5a56835e2872dd3fcc"
 
@@ -136,13 +144,77 @@ try:
     if actual_policy_sha != POLICY_SHA256:
         fail("POLICY_CONTENT_CHANGED")
 
+
+    # R39-G2: exact Tareas extraction.
+    # Existing Materias checks remain unchanged.
+
+    original_tareas = git(
+        "show",
+        "1e500a4:app/tareas_repository.php"
+    )
+
+    old_import = (
+        b"require_once __DIR__ . '/database.php';"
+    )
+
+    new_import = (
+        b"require_once dirname(__DIR__, 2)"
+        b" . '/database.php';"
+    )
+
+    if original_tareas.count(old_import) != 1:
+        fail("TAREAS_IMPORT_MISMATCH")
+
+    if original_tareas.count(b"__DIR__") != 1:
+        fail("TAREAS_OTHER_PATH_DEPENDENCY")
+
+    if b"__FILE__" in original_tareas:
+        fail("TAREAS_FILE_PATH_DEPENDENCY")
+
+    expected_tareas_module = original_tareas.replace(
+        old_import,
+        new_import,
+        1
+    )
+
+    expected_tareas_wrapper = (
+        b"<?php\n\n"
+        b"declare(strict_types=1);\n\n"
+        b"require_once __DIR__"
+        b" . '/Modules/Tareas/Repository.php';\n"
+    )
+
+    tareas_directory = ROOT / "app/Modules/Tareas"
+
+    if (
+        not tareas_directory.is_dir()
+        or tareas_directory.is_symlink()
+    ):
+        fail("INVALID_TAREAS_DIRECTORY")
+
+    if (
+        (ROOT / TAREAS_LEGACY).read_bytes()
+        != expected_tareas_wrapper
+    ):
+        fail("TAREAS_WRAPPER_CHANGED")
+
+    if (
+        (ROOT / TAREAS_MODULE).read_bytes()
+        != expected_tareas_module
+    ):
+        fail("TAREAS_IMPLEMENTATION_CHANGED")
+
+    print("R39_TAREAS_SOURCE=EXACT_G1_BASELINE")
+    print("R39_TAREAS_SQL=UNCHANGED")
+    print("R39_TAREAS_WRAPPER=VERIFIED")
+
     print("R39_BASELINE_BRANCH=PASS")
     print("R39_BASELINE_ANCESTOR=PASS")
     print("RUNTIME_CHANGED_FROM_F5=2")
     print("APPROVED_PATHS=EXACT")
     print("SQL_AND_TRANSACTIONS=PRESERVED")
     print("POLICY_CONTENT=VERIFIED")
-    print("R39_BASELINE_GUARD=PASS_SCOPED_MATERIAS_POLICY")
+    print("R39_BASELINE_GUARD=PASS_MATERIAS_POLICY_AND_TAREAS_EXTRACTION")
 
 except OSError:
     fail("FILESYSTEM_ERROR")
