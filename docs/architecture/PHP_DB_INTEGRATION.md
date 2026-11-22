@@ -58,3 +58,25 @@ por usuario desde la capa HTTP.
 
 El guardián arquitectónico continua impidiendo
 cambios de runtime durante esta fase.
+
+## Ampliacion R39-F2
+
+Se agregaron doce comprobaciones de integracion sobre
+los caminos legitimos del repositorio de Materias:
+
+- Creacion de una materia propia.
+- Visibilidad exclusiva para su propietario.
+- Actualizacion propia y persistencia.
+- Desactivacion y reactivacion.
+- Rechazo de eliminacion por otro usuario.
+- Eliminacion valida de una materia sin dependencias.
+- Comprobacion de que los datos ajenos permanecen intactos.
+
+Total esperado: 27 comprobaciones PHP/MariaDB.
+
+El contador se obtiene directamente de las aserciones
+ejecutadas, en lugar de mantener una cifra fija.
+
+Estas pruebas no certifican todo el modulo. Todavia
+faltan operaciones con eventos, tareas vinculadas,
+concurrencia, sesiones y controladores HTTP.

@@ -21,6 +21,7 @@ function checkTenantR39(
         exit(1);
     }
 
+    $GLOBALS['r39_assertions'] = (int) ($GLOBALS['r39_assertions'] ?? 0) + 1;
     echo "PASS: {$label}\n";
 }
 
@@ -169,4 +170,108 @@ checkTenantR39(
     'TASK_COUNTS_AFTER_CREATE'
 );
 
-echo "R39_PHP_TENANT_REPOSITORIES=PASS_13_TESTS\n";
+
+// R39-F2: caminos legitimos del repositorio Materias.
+// Solo se utilizan datos ficticios de la base efimera.
+
+$newSubjectId = crearMateria(
+    $a,
+    'Materia nueva A',
+    'R39-OWN-NEW',
+    null,
+    null,
+    null,
+    null,
+    '#39d353'
+);
+
+checkTenantR39(
+    $newSubjectId > 0
+    && buscarMateria($a, $newSubjectId) !== null,
+    'OWN_SUBJECT_CREATE'
+);
+
+checkTenantR39(
+    buscarMateria($b, $newSubjectId) === null,
+    'NEW_SUBJECT_HIDDEN_FROM_OTHER_USER'
+);
+
+checkTenantR39(
+    actualizarMateria(
+        $a,
+        $newSubjectId,
+        'Materia actualizada A',
+        'R39-OWN-NEW',
+        null,
+        null,
+        null,
+        null,
+        '#39d353'
+    ) === true,
+    'OWN_SUBJECT_UPDATE'
+);
+
+checkTenantR39(
+    buscarMateria($a, $newSubjectId)['nombre']
+        === 'Materia actualizada A',
+    'OWN_SUBJECT_UPDATE_PERSISTED'
+);
+
+checkTenantR39(
+    cambiarEstadoMateria(
+        $a, $newSubjectId, false
+    ) === true,
+    'OWN_SUBJECT_DISABLE'
+);
+
+checkTenantR39(
+    (int) buscarMateria(
+        $a, $newSubjectId
+    )['activa'] === 0,
+    'OWN_SUBJECT_DISABLE_PERSISTED'
+);
+
+checkTenantR39(
+    cambiarEstadoMateria(
+        $a, $newSubjectId, true
+    ) === true,
+    'OWN_SUBJECT_REENABLE'
+);
+
+checkTenantR39(
+    (int) buscarMateria(
+        $a, $newSubjectId
+    )['activa'] === 1,
+    'OWN_SUBJECT_REENABLE_PERSISTED'
+);
+
+rejectTenantR39(
+    fn() => eliminarMateriaSeguraR36H(
+        $b, $newSubjectId
+    ),
+    'CROSS_USER_NEW_SUBJECT_DELETE_DENIED'
+);
+
+$deletion = eliminarMateriaSeguraR36H(
+    $a, $newSubjectId
+);
+
+checkTenantR39(
+    $deletion === ['tareas' => 0, 'series' => 0],
+    'OWN_EMPTY_SUBJECT_DELETE'
+);
+
+checkTenantR39(
+    buscarMateria($a, $newSubjectId) === null,
+    'OWN_SUBJECT_DELETE_PERSISTED'
+);
+
+checkTenantR39(
+    buscarMateria($b, $subjectB)['nombre']
+        === 'Materia ficticia B',
+    'OTHER_USER_SUBJECT_PRESERVED'
+);
+
+echo "R39_PHP_TENANT_REPOSITORIES=PASS_"
+    . $GLOBALS['r39_assertions']
+    . "_TESTS\n";
