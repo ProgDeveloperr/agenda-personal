@@ -253,9 +253,9 @@ sudo -n docker run \
     --mount "type=bind,source=$ROOT,target=/work,readonly" \
     --mount "type=bind,source=$CONFIG,target=/run/agenda/agenda.env,readonly" \
     --workdir /work \
-    --entrypoint php \
+    --entrypoint sh \
     "$PHP_IMAGE" \
-    tests/integration/php_tenant_repository.php \
+    -ec 'php tests/integration/php_tenant_repository.php && php tests/integration/php_tareas_repository.php' \
     || fail "PHP_REPOSITORY_TESTS_FAILED"
 
 echo
