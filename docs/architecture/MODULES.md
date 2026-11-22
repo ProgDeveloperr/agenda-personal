@@ -56,3 +56,40 @@ Cada nueva intervencion requerira una autorizacion
 de alcance precisa y pruebas apropiadas.
 
 No desplegar esta rama directamente en produccion.
+
+## R39-F4 — Servicio de eliminacion segura
+
+La implementacion de la eliminacion segura se
+traslada a:
+
+`app/Modules/Materias/Service.php`
+
+El repositorio sigue exponiendo la misma funcion
+publica `eliminarMateriaSeguraR36H(int, int): array`.
+
+Esta funcion delega a
+`materiasEliminarSeguraR39(int, int): array`.
+
+El cuerpo original de eliminacion se preserva.
+No se modifican consultas SQL, transacciones ni
+reglas de autorizacion.
+
+El archivo de compatibilidad
+`app/materias_repository.php` permanece intacto.
+
+### Alcance arquitectonico
+
+Esta es una separacion transitoria de responsabilidades,
+no una conversion completa a orientacion a objetos.
+
+El servicio todavia utiliza PDO directamente.
+La separacion entre reglas de dominio y persistencia
+requiere una fase posterior y pruebas adicionales.
+
+### Validacion requerida
+
+- Verificacion exacta de archivos por el guard.
+- PHP lint y caracterizacion existente.
+- 39 comprobaciones PHP/MariaDB.
+- Bootstrap SQL v11.
+- Ninguna modificacion productiva.
