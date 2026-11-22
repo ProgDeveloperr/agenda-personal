@@ -479,15 +479,210 @@ checkR39(
     'ADMIN_SESSION_UNAFFECTED_BY_A_LOGOUT'
 );
 
-if ($checks !== 30) {
+
+// ARK3360_R39_H2D1_SESSION_REVOCATION_TESTS
+// These mutations affect ONLY the disposable MariaDB fixture.
+
+$disableB = $db->prepare(
+    'UPDATE usuarios SET activo = 0 '
+    . 'WHERE id = :id AND activo = 1'
+);
+
+$disableB->execute([
+    'id' => $accounts['b']['id'],
+]);
+
+checkR39(
+    $disableB->rowCount() === 1,
+    'B_ACCOUNT_DEACTIVATED_IN_EPHEMERAL_DB'
+);
+
+$disabledB = requestR39(
+    $b,
+    '/api/search.php?q=R39H2C3'
+);
+
+checkR39(
+    $disabledB['status'] === 401,
+    'DISABLED_B_SESSION_REJECTED'
+);
+
+$enableB = $db->prepare(
+    'UPDATE usuarios SET activo = 1 '
+    . 'WHERE id = :id AND activo = 0'
+);
+
+$enableB->execute([
+    'id' => $accounts['b']['id'],
+]);
+
+checkR39(
+    $enableB->rowCount() === 1,
+    'B_ACCOUNT_REACTIVATED_IN_EPHEMERAL_DB'
+);
+
+$oldB = requestR39(
+    $b,
+    '/api/search.php?q=R39H2C3'
+);
+
+checkR39(
+    $oldB['status'] === 401,
+    'REACTIVATION_DOES_NOT_RESTORE_OLD_SESSION'
+);
+
+$downgradeAdmin = $db->prepare(
+    "UPDATE usuarios SET rol = 'USER' "
+    . "WHERE id = :id AND rol = 'ADMIN'"
+);
+
+$downgradeAdmin->execute([
+    'id' => $accounts['admin']['id'],
+]);
+
+checkR39(
+    $downgradeAdmin->rowCount() === 1,
+    'ADMIN_ROLE_DOWNGRADED_IN_EPHEMERAL_DB'
+);
+
+$deniedAdmin = requestR39(
+    $admin,
+    '/sistema.php'
+);
+
+checkR39(
+    $deniedAdmin['status'] === 403,
+    'DOWNGRADED_ADMIN_ACCESS_DENIED_403'
+);
+
+$restoreAdmin = $db->prepare(
+    "UPDATE usuarios SET rol = 'ADMIN' "
+    . "WHERE id = :id AND rol = 'USER'"
+);
+
+$restoreAdmin->execute([
+    'id' => $accounts['admin']['id'],
+]);
+
+checkR39(
+    $restoreAdmin->rowCount() === 1,
+    'ADMIN_ROLE_RESTORED_IN_EPHEMERAL_DB'
+);
+
+$restoredAdmin = requestR39(
+    $admin,
+    '/sistema.php'
+);
+
+checkR39(
+    $restoredAdmin['status'] === 200,
+    'RESTORED_ADMIN_ACCESS_ALLOWED_200'
+);
+
+$newPassword = bin2hex(random_bytes(24));
+
+$rotatePassword = $db->prepare(
+    'UPDATE usuarios SET password_hash = :hash '
+    . 'WHERE id = :id'
+);
+
+$rotatePassword->execute([
+    'hash' => password_hash(
+        $newPassword,
+        PASSWORD_BCRYPT
+    ),
+    'id' => $accounts['admin']['id'],
+]);
+
+checkR39(
+    $rotatePassword->rowCount() === 1,
+    'ADMIN_PASSWORD_ROTATED_IN_EPHEMERAL_DB'
+);
+
+$oldAdminApi = requestR39(
+    $admin,
+    '/api/search.php?q=R39H2C3'
+);
+
+checkR39(
+    $oldAdminApi['status'] === 401,
+    'PASSWORD_CHANGE_INVALIDATES_OLD_SESSION'
+);
+
+$oldAdminPage = requestR39(
+    $admin,
+    '/sistema.php'
+);
+
+checkR39(
+    $oldAdminPage['status'] === 303,
+    'INVALIDATED_ADMIN_PRIVATE_PAGE_DENIED'
+);
+
+$newAdminForm = requestR39(
+    $admin,
+    '/login.php'
+);
+
+$newAdminToken = csrfR39(
+    $newAdminForm['body']
+);
+
+checkR39(
+    $newAdminForm['status'] === 200
+    && $newAdminToken !== null,
+    'ADMIN_CAN_REQUEST_NEW_LOGIN_SESSION'
+);
+
+$oldAdminPassword = requestR39(
+    $admin,
+    '/login.php',
+    [
+        'username' => $accounts['admin']['username'],
+        'password' => $accounts['admin']['password'],
+        'csrf_token' => $newAdminToken,
+    ]
+);
+
+checkR39(
+    $oldAdminPassword['status'] === 200
+    && str_contains(
+        $oldAdminPassword['body'],
+        'No se pudo iniciar sesión'
+    ),
+    'PREVIOUS_ADMIN_PASSWORD_REJECTED'
+);
+
+$newAdminLogin = requestR39(
+    $admin,
+    '/login.php',
+    [
+        'username' => $accounts['admin']['username'],
+        'password' => $newPassword,
+        'csrf_token' => $newAdminToken,
+    ]
+);
+
+checkR39(
+    $newAdminLogin['status'] === 303
+    && stripos(
+        $newAdminLogin['headers'],
+        'Location: /'
+    ) !== false,
+    'NEW_ADMIN_PASSWORD_AUTHENTICATES'
+);
+
+// End of R39-H2D1. Original assertions remain unchanged.
+
+if ($checks !== 44) {
     fwrite(
         STDERR,
-        "FAIL: ASSERTION_COUNT: actual={$checks}, expected=30\n"
+        "FAIL: ASSERTION_COUNT: actual={$checks}, expected=44\n"
     );
     exit(1);
 }
 
-echo "R39_HTTPS_AUTHENTICATED=PASS_30_TESTS\n";
+echo "R39_HTTPS_AUTHENTICATED=PASS_44_TESTS\n";
 
 curl_close($a);
 curl_close($b);

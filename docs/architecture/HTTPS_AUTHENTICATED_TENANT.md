@@ -36,3 +36,31 @@ La prueba no analiza todos los endpoints ni las condiciones de carrera.
 No valida MFA habilitada ni sustituye una auditoria de seguridad SaaS.
 El proxy TLS es solo un componente de instrumentacion de test.
 No debe utilizarse para produccion.
+
+## R39-H2D1 — Revocacion de sesiones y roles
+
+Esta fase amplia de 30 a 44 las comprobaciones
+HTTPS de autenticacion sobre MariaDB efimera.
+
+Escenarios adicionales:
+
+- Desactivar la cuenta B revoca su sesion.
+- Reactivar B no recupera la sesion anterior.
+- Retirar ADMIN bloquea acceso a Sistema.
+- Restaurar ADMIN recupera su autorizacion.
+- Cambiar el hash de contrasena invalida la
+  sesion previamente autenticada.
+- La contrasena antigua deja de autenticar.
+- La contrasena nueva permite iniciar sesion.
+
+Se mantienen las verificaciones anteriores de
+CSRF, aislamiento por propietario, HTTPS, roles
+y logout independiente.
+
+Todas las modificaciones de cuentas se ejecutan
+exclusivamente en agenda_r39_staging.
+
+No se alteran usuarios ni credenciales productivas.
+
+Limitacion: esta fase no cubre MFA habilitada,
+expiracion temporal, concurrencia ni todas las API.
