@@ -64,3 +64,33 @@ No se alteran usuarios ni credenciales productivas.
 
 Limitacion: esta fase no cubre MFA habilitada,
 expiracion temporal, concurrencia ni todas las API.
+
+## R39-H2D2 — Expiracion temporal de sesiones
+
+Se amplia la bateria autenticada de 44 a 60
+comprobaciones HTTPS reales.
+
+- Reautenticacion posterior a revocacion.
+- Sesiones activas antes de manipular timestamps.
+- Inactividad superior a 1800 segundos.
+- Rechazo de API y pagina privada tras expiracion.
+- Sesiones independientes no afectadas.
+- Timestamp de actividad situado en el futuro.
+- Duracion absoluta superior a 43200 segundos.
+- Denegacion de API y acceso ADMIN tras expiracion.
+
+Los timestamps se manipulan exclusivamente dentro
+de archivos de sesion PHP en tmpfs del contenedor
+temporal de pruebas.
+
+No se altera el reloj del servidor ni ningun
+archivo o sesion productivos.
+
+Las pruebas incluyen verificaciones positivas
+de autenticacion antes de inducir cada expiracion.
+
+Limitaciones:
+- No se simula espera real de 30 minutos o 12 horas.
+- No se prueban condiciones de carrera.
+- No se prueba MFA habilitada.
+- No constituye certificacion integral de SaaS.

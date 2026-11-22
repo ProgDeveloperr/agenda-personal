@@ -674,15 +674,386 @@ checkR39(
 
 // End of R39-H2D1. Original assertions remain unchanged.
 
-if ($checks !== 44) {
+
+// ARK3360_R39_H2D2_SESSION_TIMEOUT_CHARACTERIZATION
+// Manipulate only PHP sessions inside the disposable
+// container filesystem, never the host's session storage.
+
+function warpSessionR39(
+    CurlHandle $client,
+    int $expectedUserId,
+    string $field,
+    int $replacement
+): void {
+    global $db;
+
+    if (
+        $db->query('SELECT DATABASE()')->fetchColumn()
+            !== TEST_DB_R39
+        || !in_array(
+            $field,
+            ['auth_last_seen', 'auth_issued_at'],
+            true
+        )
+        || $expectedUserId <= 0
+        || $replacement <= 0
+    ) {
+        throw new RuntimeException(
+            'Unsafe session time test environment.'
+        );
+    }
+
+    $cookies = curl_getinfo(
+        $client,
+        CURLINFO_COOKIELIST
+    );
+
+    if (!is_array($cookies)) {
+        throw new RuntimeException(
+            'Cannot inspect test cookie jar.'
+        );
+    }
+
+    $ids = [];
+
+    foreach ($cookies as $cookie) {
+        if (!is_string($cookie)) {
+            continue;
+        }
+
+        $parts = explode("\t", $cookie);
+
+        if (
+            count($parts) === 7
+            && $parts[5] === 'agenda_session'
+            && strtoupper($parts[3]) === 'TRUE'
+        ) {
+            $ids[] = $parts[6];
+        }
+    }
+
+    if (count($ids) !== 1) {
+        throw new RuntimeException(
+            'Expected exactly one Secure test session.'
+        );
+    }
+
+    $sessionId = $ids[0];
+
+    if (
+        preg_match(
+            '/\A[A-Za-z0-9,-]{16,128}\z/D',
+            $sessionId
+        ) !== 1
+    ) {
+        throw new RuntimeException(
+            'Invalid synthetic session identifier.'
+        );
+    }
+
+    $directory = '/tmp/r39-sessions';
+    $path = $directory . '/sess_' . $sessionId;
+
+    if (
+        realpath($directory) !== $directory
+        || !is_dir($directory)
+        || is_link($directory)
+        || !is_file($path)
+        || is_link($path)
+        || realpath($path) !== $path
+    ) {
+        throw new RuntimeException(
+            'Test session file not available.'
+        );
+    }
+
+    $original = file_get_contents($path);
+
+    if (!is_string($original)) {
+        throw new RuntimeException(
+            'Cannot read synthetic session.'
+        );
+    }
+
+    // Fail closed if the session serialization changes.
+    if (
+        substr_count(
+            $original,
+            'auth_user_id|i:' . $expectedUserId . ';'
+        ) !== 1
+        || substr_count(
+            $original,
+            'auth_password_fingerprint|s:64:'
+        ) !== 1
+    ) {
+        throw new RuntimeException(
+            'Unexpected authenticated session format.'
+        );
+    }
+
+    $pattern = '/'
+        . preg_quote($field, '/')
+        . '\|i:[0-9]+;/';
+
+    if (
+        preg_match_all(
+            $pattern,
+            $original,
+            $matches
+        ) !== 1
+    ) {
+        throw new RuntimeException(
+            'Session timestamp not unique.'
+        );
+    }
+
+    $updated = preg_replace(
+        $pattern,
+        $field . '|i:' . $replacement . ';',
+        $original,
+        1
+    );
+
+    if (
+        !is_string($updated)
+        || $updated === $original
+    ) {
+        throw new RuntimeException(
+            'Session timestamp mutation failed.'
+        );
+    }
+
+    $bytes = file_put_contents(
+        $path,
+        $updated,
+        LOCK_EX
+    );
+
+    if ($bytes !== strlen($updated)) {
+        throw new RuntimeException(
+            'Test session mutation incomplete.'
+        );
+    }
+
+    if (file_get_contents($path) !== $updated) {
+        throw new RuntimeException(
+            'Session mutation verification failed.'
+        );
+    }
+}
+
+// B was previously deactivated and reactivated.
+// Its original session must remain unusable.
+// Establish a new authenticated session.
+
+$bLoginForm = requestR39(
+    $b,
+    '/login.php'
+);
+
+$bLoginToken = csrfR39(
+    $bLoginForm['body']
+);
+
+checkR39(
+    $bLoginForm['status'] === 200
+    && $bLoginToken !== null,
+    'B_REAUTH_LOGIN_FORM_READY'
+);
+
+$bReauth = requestR39(
+    $b,
+    '/login.php',
+    [
+        'username' => $accounts['b']['username'],
+        'password' => $accounts['b']['password'],
+        'csrf_token' => $bLoginToken,
+    ]
+);
+
+checkR39(
+    $bReauth['status'] === 303,
+    'B_REAUTH_LOGIN_SUCCEEDED'
+);
+
+$bBeforeTimeout = requestR39(
+    $b,
+    '/api/search.php?q=R39H2C3'
+);
+
+checkR39(
+    $bBeforeTimeout['status'] === 200
+    && str_contains(
+        $bBeforeTimeout['body'],
+        $accounts['b']['marker']
+    ),
+    'B_ACTIVE_SESSION_BEFORE_IDLE_TIMEOUT'
+);
+
+// Reauthenticate A after its earlier explicit logout.
+
+$aLoginForm = requestR39(
+    $a,
+    '/login.php'
+);
+
+$aLoginToken = csrfR39(
+    $aLoginForm['body']
+);
+
+checkR39(
+    $aLoginForm['status'] === 200
+    && $aLoginToken !== null,
+    'A_REAUTH_LOGIN_FORM_READY'
+);
+
+$aReauth = requestR39(
+    $a,
+    '/login.php',
+    [
+        'username' => $accounts['a']['username'],
+        'password' => $accounts['a']['password'],
+        'csrf_token' => $aLoginToken,
+    ]
+);
+
+checkR39(
+    $aReauth['status'] === 303,
+    'A_REAUTH_LOGIN_SUCCEEDED'
+);
+
+$aBeforeTimeout = requestR39(
+    $a,
+    '/api/search.php?q=R39H2C3'
+);
+
+checkR39(
+    $aBeforeTimeout['status'] === 200
+    && str_contains(
+        $aBeforeTimeout['body'],
+        $accounts['a']['marker']
+    ),
+    'A_ACTIVE_SESSION_BEFORE_FUTURE_TIMESTAMP_TEST'
+);
+
+// Idle timeout: 30 minutes + a safety margin.
+
+warpSessionR39(
+    $b,
+    $accounts['b']['id'],
+    'auth_last_seen',
+    time() - 1900
+);
+
+checkR39(
+    true,
+    'B_IDLE_TIMESTAMP_EXPIRED_IN_TMPFS'
+);
+
+$bExpired = requestR39(
+    $b,
+    '/api/search.php?q=R39H2C3'
+);
+
+checkR39(
+    $bExpired['status'] === 401,
+    'B_IDLE_TIMEOUT_REJECTED_401'
+);
+
+$bExpiredPage = requestR39(
+    $b,
+    '/tareas.php'
+);
+
+checkR39(
+    $bExpiredPage['status'] === 303,
+    'B_IDLE_TIMEOUT_PRIVATE_PAGE_REJECTED'
+);
+
+$adminStillActive = requestR39(
+    $admin,
+    '/api/search.php?q=R39H2C3'
+);
+
+checkR39(
+    $adminStillActive['status'] === 200,
+    'ADMIN_SESSION_UNAFFECTED_BY_B_TIMEOUT'
+);
+
+// Reject timestamps in the future.
+
+warpSessionR39(
+    $a,
+    $accounts['a']['id'],
+    'auth_last_seen',
+    time() + 120
+);
+
+checkR39(
+    true,
+    'A_FUTURE_TIMESTAMP_INJECTED_IN_TMPFS'
+);
+
+$aFuture = requestR39(
+    $a,
+    '/api/search.php?q=R39H2C3'
+);
+
+checkR39(
+    $aFuture['status'] === 401,
+    'A_FUTURE_TIMESTAMP_REJECTED_401'
+);
+
+// Absolute session lifetime: 12 hours + margin.
+
+warpSessionR39(
+    $admin,
+    $accounts['admin']['id'],
+    'auth_issued_at',
+    time() - 43300
+);
+
+checkR39(
+    true,
+    'ADMIN_ABSOLUTE_TIMESTAMP_EXPIRED_IN_TMPFS'
+);
+
+$adminExpired = requestR39(
+    $admin,
+    '/api/search.php?q=R39H2C3'
+);
+
+checkR39(
+    $adminExpired['status'] === 401,
+    'ADMIN_ABSOLUTE_TIMEOUT_REJECTED_401'
+);
+
+$adminExpiredPage = requestR39(
+    $admin,
+    '/sistema.php'
+);
+
+checkR39(
+    $adminExpiredPage['status'] === 303,
+    'ADMIN_ABSOLUTE_TIMEOUT_PRIVATE_PAGE_REJECTED'
+);
+
+checkR39(
+    $checks === 59,
+    'TIMEOUT_ASSERTION_COUNT_CONTRACT'
+);
+
+// End of R39-H2D2 timeout characterization.
+
+if ($checks !== 60) {
     fwrite(
         STDERR,
-        "FAIL: ASSERTION_COUNT: actual={$checks}, expected=44\n"
+        "FAIL: ASSERTION_COUNT: actual={$checks}, expected=60\n"
     );
     exit(1);
 }
 
-echo "R39_HTTPS_AUTHENTICATED=PASS_44_TESTS\n";
+echo "R39_HTTPS_AUTHENTICATED=PASS_60_TESTS\n";
 
 curl_close($a);
 curl_close($b);
