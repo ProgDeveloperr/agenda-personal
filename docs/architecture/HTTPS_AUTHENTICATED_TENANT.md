@@ -94,3 +94,26 @@ Limitaciones:
 - No se prueban condiciones de carrera.
 - No se prueba MFA habilitada.
 - No constituye certificacion integral de SaaS.
+
+## R39-H2E1 — MFA ADMIN HTTPS
+
+Se amplian 60 a 82 comprobaciones HTTPS sobre MariaDB efimera.
+
+La clave de cifrado MFA se genera durante la ejecucion
+y se almacena exclusivamente en el directorio temporal
+/dev/shm. No se utiliza la clave ni el secreto de produccion.
+
+- ADMIN pierde acceso cuando se activa MFA.
+- El login por contrasena crea una sesion pendiente.
+- API y Sistema rechazan sesiones pendientes.
+- CSRF de otra sesion y codigo invalido se rechazan.
+- TOTP valido habilita la sesion.
+- Un paso TOTP consumido no puede reutilizarse.
+- Codigo de recuperacion sintetico de un solo uso.
+- Reutilizar el codigo de recuperacion no autentica.
+
+Limitaciones:
+
+No prueba el enrolamiento completo de MFA en la interfaz,
+la concurrencia ni la expiracion del estado pendiente.
+No constituye certificacion integral de seguridad SaaS.

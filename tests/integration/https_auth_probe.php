@@ -1045,15 +1045,497 @@ checkR39(
 
 // End of R39-H2D2 timeout characterization.
 
-if ($checks !== 60) {
+
+// R39_H2E1_ADMIN_MFA_TESTS -- disposable MariaDB only.
+require_once '/var/www/app/mfa_auth.php';
+require_once '/var/www/app/mfa_storage.php';
+require_once '/var/www/app/mfa_totp.php';
+
+function mfaStepR39(int $id): int {
+    global $db;
+
+    $q = $db->prepare(
+        'SELECT last_used_step FROM usuario_mfa '
+        . 'WHERE user_id = :id'
+    );
+
+    $q->execute(['id' => $id]);
+    $value = $q->fetchColumn();
+
+    if ($value === false) {
+        throw new RuntimeException(
+            'Synthetic MFA record unavailable.'
+        );
+    }
+
+    return (int)$value;
+}
+
+function mfaPendingLoginR39(
+    CurlHandle $client,
+    array $account
+): array {
+    $form = requestR39($client, '/login.php');
+    $token = csrfR39($form['body']);
+
+    if (
+        $form['status'] !== 200
+        || !is_string($token)
+    ) {
+        throw new RuntimeException(
+            'MFA login form failed.'
+        );
+    }
+
+    return requestR39(
+        $client,
+        '/login.php',
+        [
+            'username' => $account['username'],
+            'password' => $account['password'],
+            'csrf_token' => $token,
+        ]
+    );
+}
+
+// Reauthenticate synthetic ADMIN before activating MFA.
+
+$adminFreshForm = requestR39(
+    $admin,
+    '/login.php'
+);
+
+$adminFreshToken = csrfR39(
+    $adminFreshForm['body']
+);
+
+checkR39(
+    $adminFreshForm['status'] === 200
+    && $adminFreshToken !== null,
+    'MFA_ADMIN_PREACTIVATION_FORM_READY'
+);
+
+$adminFresh = requestR39(
+    $admin,
+    '/login.php',
+    [
+        'username' => $accounts['admin']['username'],
+        'password' => $newPassword,
+        'csrf_token' => $adminFreshToken,
+    ]
+);
+
+checkR39(
+    $adminFresh['status'] === 303
+    && stripos(
+        $adminFresh['headers'],
+        'Location: /'
+    ) !== false,
+    'MFA_ADMIN_PREACTIVATION_LOGIN_ACCEPTED'
+);
+
+$adminBefore = requestR39(
+    $admin,
+    '/api/search.php?q=R39H2C3'
+);
+
+checkR39(
+    $adminBefore['status'] === 200,
+    'MFA_ADMIN_ACCESS_BEFORE_ACTIVATION'
+);
+
+checkR39(
+    extension_loaded('sodium')
+    && strlen(agendaMfaEncryptionKey()) === 32,
+    'MFA_SYNTHETIC_ENCRYPTION_KEY_AVAILABLE'
+);
+
+// Enable MFA exclusively for the synthetic ADMIN.
+
+$secret = agendaTotpBase32Encode(
+    random_bytes(20)
+);
+
+$sealed = agendaMfaEncryptSecret(
+    $secret
+);
+
+$ins = $db->prepare(
+    'INSERT INTO usuario_mfa '
+    . '(user_id,secret_nonce,secret_cipher,'
+    . 'enabled_at,last_used_step) '
+    . 'VALUES (:uid,:nonce,:cipher,NOW(),-1)'
+);
+
+$ins->bindValue(
+    ':uid',
+    $accounts['admin']['id'],
+    PDO::PARAM_INT
+);
+
+$ins->bindValue(
+    ':nonce',
+    $sealed['nonce'],
+    PDO::PARAM_LOB
+);
+
+$ins->bindValue(
+    ':cipher',
+    $sealed['cipher'],
+    PDO::PARAM_LOB
+);
+
+$ins->execute();
+
+checkR39(
+    $ins->rowCount() === 1
+    && agendaMfaEnabled(
+        $accounts['admin']['id']
+    ),
+    'MFA_ENABLED_FOR_SYNTHETIC_ADMIN'
+);
+
+$oldAdmin = requestR39(
+    $admin,
+    '/api/search.php?q=R39H2C3'
+);
+
+checkR39(
+    $oldAdmin['status'] === 401,
+    'MFA_ACTIVATION_REVOKES_PREVIOUS_SESSION'
+);
+
+// Password must create an MFA-pending session.
+
+$adminMfaForm = requestR39(
+    $admin,
+    '/login.php'
+);
+
+$adminMfaToken = csrfR39(
+    $adminMfaForm['body']
+);
+
+checkR39(
+    $adminMfaForm['status'] === 200
+    && $adminMfaToken !== null,
+    'MFA_PASSWORD_LOGIN_FORM_READY'
+);
+
+$pending = requestR39(
+    $admin,
+    '/login.php',
+    [
+        'username' => $accounts['admin']['username'],
+        'password' => $newPassword,
+        'csrf_token' => $adminMfaToken,
+    ]
+);
+
+checkR39(
+    $pending['status'] === 303
+    && stripos(
+        $pending['headers'],
+        'Location: /mfa-verificar.php'
+    ) !== false,
+    'MFA_PASSWORD_ONLY_REDIRECTS_TO_CHALLENGE'
+);
+
+$pendingApi = requestR39(
+    $admin,
+    '/api/search.php?q=R39H2C3'
+);
+
+checkR39(
+    $pendingApi['status'] === 401,
+    'MFA_PENDING_API_DENIED'
+);
+
+$pendingAdmin = requestR39(
+    $admin,
+    '/sistema.php'
+);
+
+checkR39(
+    $pendingAdmin['status'] === 303,
+    'MFA_PENDING_ADMIN_DENIED'
+);
+
+$challenge = requestR39(
+    $admin,
+    '/mfa-verificar.php'
+);
+
+$challengeToken = csrfR39(
+    $challenge['body']
+);
+
+checkR39(
+    $challenge['status'] === 200
+    && $challengeToken !== null,
+    'MFA_CHALLENGE_FORM_READY'
+);
+
+$step = intdiv(time(), 30);
+
+$validCode = agendaTotpCode(
+    $secret,
+    $step
+);
+
+$crossCsrf = requestR39(
+    $admin,
+    '/mfa-verificar.php',
+    [
+        'csrf_token' => $tokenB,
+        'code' => $validCode,
+    ]
+);
+
+checkR39(
+    $crossCsrf['status'] === 200
+    && mfaStepR39(
+        $accounts['admin']['id']
+    ) === -1,
+    'MFA_CROSS_SESSION_CSRF_REJECTED_NO_CODE_CONSUMED'
+);
+
+$invalid = requestR39(
+    $admin,
+    '/mfa-verificar.php',
+    [
+        'csrf_token' => $challengeToken,
+        'code' => 'INVALID_TOTP',
+    ]
+);
+
+checkR39(
+    $invalid['status'] === 200
+    && mfaStepR39(
+        $accounts['admin']['id']
+    ) === -1,
+    'MFA_INVALID_CODE_REJECTED'
+);
+
+$valid = requestR39(
+    $admin,
+    '/mfa-verificar.php',
+    [
+        'csrf_token' => $challengeToken,
+        'code' => $validCode,
+    ]
+);
+
+checkR39(
+    $valid['status'] === 303
+    && stripos(
+        $valid['headers'],
+        'Location: /'
+    ) !== false,
+    'MFA_VALID_TOTP_AUTHENTICATES'
+);
+
+$verifiedAdmin = requestR39(
+    $admin,
+    '/api/search.php?q=R39H2C3'
+);
+
+checkR39(
+    $verifiedAdmin['status'] === 200,
+    'MFA_VERIFIED_SESSION_CAN_ACCESS_API'
+);
+
+checkR39(
+    mfaStepR39(
+        $accounts['admin']['id']
+    ) === $step,
+    'MFA_TOTP_LAST_USED_STEP_PERSISTED'
+);
+
+// A second login cannot reuse the consumed TOTP step.
+
+$second = clientR39();
+
+$pendingAgain = mfaPendingLoginR39(
+    $second,
+    [
+        'username' => $accounts['admin']['username'],
+        'password' => $newPassword,
+    ]
+);
+
+checkR39(
+    $pendingAgain['status'] === 303
+    && stripos(
+        $pendingAgain['headers'],
+        'Location: /mfa-verificar.php'
+    ) !== false,
+    'MFA_SECOND_LOGIN_REQUIRES_CHALLENGE'
+);
+
+$secondForm = requestR39(
+    $second,
+    '/mfa-verificar.php'
+);
+
+$secondToken = csrfR39(
+    $secondForm['body']
+);
+
+if (
+    $secondForm['status'] !== 200
+    || $secondToken === null
+) {
+    throw new RuntimeException(
+        'Second challenge unavailable.'
+    );
+}
+
+$replay = requestR39(
+    $second,
+    '/mfa-verificar.php',
+    [
+        'csrf_token' => $secondToken,
+        'code' => $validCode,
+    ]
+);
+
+checkR39(
+    $replay['status'] === 200
+    && mfaStepR39(
+        $accounts['admin']['id']
+    ) === $step,
+    'MFA_TOTP_REPLAY_REJECTED'
+);
+
+// Create a disposable recovery code, storing only its hash.
+
+$recovery = implode(
+    '-',
+    str_split(
+        strtoupper(
+            bin2hex(random_bytes(16))
+        ),
+        4
+    )
+);
+
+$addRecovery = $db->prepare(
+    'INSERT INTO usuario_mfa_recuperacion '
+    . '(user_id,code_hash) VALUES (:uid,:hash)'
+);
+
+$addRecovery->execute([
+    'uid' => $accounts['admin']['id'],
+    'hash' => agendaMfaRecoveryHash($recovery),
+]);
+
+$recovered = requestR39(
+    $second,
+    '/mfa-verificar.php',
+    [
+        'csrf_token' => $secondToken,
+        'code' => $recovery,
+    ]
+);
+
+checkR39(
+    $recovered['status'] === 303
+    && stripos(
+        $recovered['headers'],
+        'Location: /'
+    ) !== false,
+    'MFA_RECOVERY_CODE_AUTHENTICATES_ONCE'
+);
+
+$usedRecovery = $db->prepare(
+    'SELECT used_at FROM usuario_mfa_recuperacion '
+    . 'WHERE user_id=:uid AND code_hash=:hash'
+);
+
+$usedRecovery->execute([
+    'uid' => $accounts['admin']['id'],
+    'hash' => agendaMfaRecoveryHash($recovery),
+]);
+
+$usedAt = $usedRecovery->fetchColumn();
+
+checkR39(
+    is_string($usedAt) && $usedAt !== '',
+    'MFA_RECOVERY_CODE_MARKED_USED'
+);
+
+// A third login cannot reuse the same recovery code.
+
+$third = clientR39();
+
+$pendingThird = mfaPendingLoginR39(
+    $third,
+    [
+        'username' => $accounts['admin']['username'],
+        'password' => $newPassword,
+    ]
+);
+
+if ($pendingThird['status'] !== 303) {
+    throw new RuntimeException(
+        'Third MFA login did not become pending.'
+    );
+}
+
+$thirdForm = requestR39(
+    $third,
+    '/mfa-verificar.php'
+);
+
+$thirdToken = csrfR39(
+    $thirdForm['body']
+);
+
+if (
+    $thirdForm['status'] !== 200
+    || $thirdToken === null
+) {
+    throw new RuntimeException(
+        'Third challenge unavailable.'
+    );
+}
+
+$recoveryReplay = requestR39(
+    $third,
+    '/mfa-verificar.php',
+    [
+        'csrf_token' => $thirdToken,
+        'code' => $recovery,
+    ]
+);
+
+checkR39(
+    $recoveryReplay['status'] === 200,
+    'MFA_RECOVERY_REPLAY_REJECTED'
+);
+
+checkR39(
+    mfaStepR39(
+        $accounts['admin']['id']
+    ) === $step,
+    'MFA_REPLAYS_DO_NOT_CHANGE_TOTP_STEP'
+);
+
+curl_close($second);
+curl_close($third);
+
+// END_R39_H2E1_ADMIN_MFA_TESTS
+
+if ($checks !== 82) {
     fwrite(
         STDERR,
-        "FAIL: ASSERTION_COUNT: actual={$checks}, expected=60\n"
+        "FAIL: ASSERTION_COUNT: actual={$checks}, expected=82\n"
     );
     exit(1);
 }
 
-echo "R39_HTTPS_AUTHENTICATED=PASS_60_TESTS\n";
+echo "R39_HTTPS_AUTHENTICATED=PASS_82_TESTS\n";
 
 curl_close($a);
 curl_close($b);

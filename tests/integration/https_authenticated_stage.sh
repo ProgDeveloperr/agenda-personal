@@ -68,6 +68,13 @@ umask 077
 cat -- "$CONFIG" > "$CONFIG_HTTPS"
 printf '\nAGENDA_PUBLIC_HOST=r39.test.invalid\n' \
     >> "$CONFIG_HTTPS"
+MFA_KEY="$(python3 -B -c 'import secrets; print(secrets.token_hex(32))')"
+[[ "$MFA_KEY" =~ ^[0-9a-f]{64}$ ]] || {
+    echo 'H2E1=INVALID_SYNTHETIC_MFA_KEY'
+    exit 1
+}
+printf 'AGENDA_MFA_KEY_HEX=%s\n' "$MFA_KEY" >> "$CONFIG_HTTPS"
+unset MFA_KEY
 chmod 600 "$CONFIG_HTTPS"
 
 OWNER="$(stat -c '%u:%g' "$ROOT")"
