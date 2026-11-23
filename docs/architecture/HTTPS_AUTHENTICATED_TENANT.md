@@ -117,3 +117,48 @@ Limitaciones:
 No prueba el enrolamiento completo de MFA en la interfaz,
 la concurrencia ni la expiracion del estado pendiente.
 No constituye certificacion integral de seguridad SaaS.
+
+## R39-H2E2A — Vencimiento y bloqueo de MFA
+
+Pruebas HTTPS adicionales con MariaDB efimera
+y clave MFA sintetica.
+
+Se comprueba:
+- Desafio pendiente vencido despues de 300 segundos.
+- Rechazo de timestamps futuros.
+- Cinco intentos incorrectos.
+- Bloqueo del usuario en la base de datos temporal.
+- Codigo de recuperacion preservado durante bloqueo.
+- Recuperacion tras desbloqueo sintetico.
+- Continuidad de otra sesion ADMIN verificada.
+
+El estado pendiente se modifica exclusivamente
+en archivos de sesion PHP dentro del tmpfs
+del contenedor de pruebas.
+
+No se altera el reloj del host.
+
+Esta fase no prueba concurrencia real.
+El servidor PHP integrado procesa las
+solicitudes secuencialmente.
+
+### R39-H2E2A-R1 — Estado inicial determinista
+
+El escenario anterior de reutilizacion de un codigo
+de recuperacion deja failed_count=1 en la cuenta
+ADMIN sintetica.
+
+Antes de comprobar cinco intentos fallidos:
+
+- Se valida que la base activa sea agenda_r39_staging.
+- Se valida el ID sintetico ADMIN 91003.
+- Se verifica failed_count=1, sin bloqueo activo.
+- Se restablece failed_count=0 exclusivamente
+  en la base temporal.
+- Se comprueba la persistencia del valor cero.
+- Se conservan las expectativas originales:
+  cuatro rechazos HTTP 200 y quinto HTTP 303,
+  seguido de bloqueo registrado en MariaDB.
+
+No se modifica la aplicacion ni su comportamiento
+de autenticacion. No se utilizan credenciales reales.

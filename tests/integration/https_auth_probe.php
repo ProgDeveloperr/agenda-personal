@@ -1527,15 +1527,592 @@ curl_close($third);
 
 // END_R39_H2E1_ADMIN_MFA_TESTS
 
-if ($checks !== 82) {
+
+// R39_H2E2A_TESTS: disposable MFA database only.
+
+function changePendingTimestampR39(
+    CurlHandle $client,
+    int $uid,
+    int $value
+): void {
+    global $db;
+
+    if (
+        $uid !== 91003
+        || $value <= 0
+        || $db->query('SELECT DATABASE()')->fetchColumn()
+            !== TEST_DB_R39
+    ) {
+        throw new RuntimeException(
+            'Unsafe MFA pending test environment.'
+        );
+    }
+
+    $cookies = curl_getinfo(
+        $client,
+        CURLINFO_COOKIELIST
+    );
+
+    if (!is_array($cookies)) {
+        throw new RuntimeException(
+            'No test cookie jar.'
+        );
+    }
+
+    $ids = [];
+
+    foreach ($cookies as $cookie) {
+        if (!is_string($cookie)) {
+            continue;
+        }
+
+        $parts = explode("\t", $cookie);
+
+        if (
+            count($parts) === 7
+            && $parts[5] === 'agenda_session'
+            && strtoupper($parts[3]) === 'TRUE'
+        ) {
+            $ids[] = $parts[6];
+        }
+    }
+
+    if (
+        count($ids) !== 1
+        || preg_match(
+            '/\A[A-Za-z0-9,-]{16,128}\z/D',
+            $ids[0]
+        ) !== 1
+    ) {
+        throw new RuntimeException(
+            'Unexpected pending session cookie.'
+        );
+    }
+
+    $folder = '/tmp/r39-sessions';
+    $file = $folder . '/sess_' . $ids[0];
+
+    if (
+        realpath($folder) !== $folder
+        || is_link($folder)
+        || !is_file($file)
+        || is_link($file)
+        || realpath($file) !== $file
+    ) {
+        throw new RuntimeException(
+            'Pending session file unavailable.'
+        );
+    }
+
+    $raw = file_get_contents($file);
+
+    if (
+        !is_string($raw)
+        || strlen($raw) > 8192
+        || substr_count(
+            $raw,
+            'mfa_pending_user_id|i:' . $uid . ';'
+        ) !== 1
+        || str_contains($raw, 'auth_user_id|i:')
+        || preg_match_all(
+            '/mfa_pending_since\|i:[0-9]+;/',
+            $raw
+        ) !== 1
+    ) {
+        throw new RuntimeException(
+            'Pending session format changed.'
+        );
+    }
+
+    $updated = preg_replace(
+        '/mfa_pending_since\|i:[0-9]+;/',
+        'mfa_pending_since|i:' . $value . ';',
+        $raw,
+        1
+    );
+
+    if (
+        !is_string($updated)
+        || $updated === $raw
+        || file_put_contents(
+            $file,
+            $updated,
+            LOCK_EX
+        ) !== strlen($updated)
+        || file_get_contents($file) !== $updated
+    ) {
+        throw new RuntimeException(
+            'Pending timestamp mutation failed.'
+        );
+    }
+}
+
+$adminAccountR39 = [
+    'username' => $accounts['admin']['username'],
+    'password' => $newPassword,
+];
+
+$beforeR39 = requestR39(
+    $admin,
+    '/api/search.php?q=R39H2C3'
+);
+
+checkR39(
+    $beforeR39['status'] === 200,
+    'MFA_EXISTING_ADMIN_SESSION_VALID'
+);
+
+// Pending challenge expiration.
+
+$expiredR39 = clientR39();
+
+$startExpiredR39 = mfaPendingLoginR39(
+    $expiredR39,
+    $adminAccountR39
+);
+
+checkR39(
+    $startExpiredR39['status'] === 303
+    && str_contains(
+        $startExpiredR39['headers'],
+        '/mfa-verificar.php'
+    ),
+    'MFA_EXPIRY_PENDING_LOGIN_CREATED'
+);
+
+$expFormR39 = requestR39(
+    $expiredR39,
+    '/mfa-verificar.php'
+);
+
+checkR39(
+    $expFormR39['status'] === 200
+    && csrfR39($expFormR39['body']) !== null,
+    'MFA_EXPIRY_CHALLENGE_AVAILABLE'
+);
+
+changePendingTimestampR39(
+    $expiredR39,
+    $accounts['admin']['id'],
+    time() - 360
+);
+
+checkR39(
+    true,
+    'MFA_PENDING_TIMESTAMP_EXPIRED_IN_TMPFS'
+);
+
+$expDeniedR39 = requestR39(
+    $expiredR39,
+    '/mfa-verificar.php'
+);
+
+checkR39(
+    $expDeniedR39['status'] === 303
+    && str_contains(
+        $expDeniedR39['headers'],
+        '/login.php'
+    ),
+    'MFA_PENDING_OVER_FIVE_MINUTES_EXPIRES'
+);
+
+$expApiR39 = requestR39(
+    $expiredR39,
+    '/api/search.php?q=R39H2C3'
+);
+
+checkR39(
+    $expApiR39['status'] === 401,
+    'MFA_EXPIRED_SESSION_API_DENIED'
+);
+
+// Reject future pending timestamps.
+
+$futureR39 = clientR39();
+
+$startFutureR39 = mfaPendingLoginR39(
+    $futureR39,
+    $adminAccountR39
+);
+
+checkR39(
+    $startFutureR39['status'] === 303,
+    'MFA_FUTURE_TIMESTAMP_PENDING_LOGIN_CREATED'
+);
+
+changePendingTimestampR39(
+    $futureR39,
+    $accounts['admin']['id'],
+    time() + 180
+);
+
+checkR39(
+    true,
+    'MFA_FUTURE_TIMESTAMP_INJECTED_IN_TMPFS'
+);
+
+$futureDeniedR39 = requestR39(
+    $futureR39,
+    '/mfa-verificar.php'
+);
+
+checkR39(
+    $futureDeniedR39['status'] === 303,
+    'MFA_FUTURE_PENDING_TIMESTAMP_REJECTED'
+);
+
+// Five invalid MFA attempts.
+
+// R39_H2E2A_DETERMINISTIC_LOCKOUT_BASELINE
+// H2E1 deliberately tests replaying a consumed recovery
+// code. That rejection leaves failed_count = 1.
+// A fresh five-attempt scenario must begin at zero.
+//
+// Only the synthetic database and synthetic ADMIN may
+// be modified. Never reset counters in production.
+
+if (
+    $db->query('SELECT DATABASE()')->fetchColumn()
+        !== TEST_DB_R39
+    || $accounts['admin']['id'] !== 91003
+) {
+    throw new RuntimeException(
+        'Unsafe MFA lockout baseline environment.'
+    );
+}
+
+$baselineQueryR39 = $db->prepare(
+    'SELECT failed_count, blocked_until '
+    . 'FROM usuario_mfa WHERE user_id = :uid'
+);
+
+$baselineQueryR39->execute([
+    'uid' => $accounts['admin']['id'],
+]);
+
+$baselineRowR39 = $baselineQueryR39->fetch(
+    PDO::FETCH_ASSOC
+);
+
+if (
+    !is_array($baselineRowR39)
+    || (int)$baselineRowR39['failed_count'] !== 1
+    || $baselineRowR39['blocked_until'] !== null
+) {
+    throw new RuntimeException(
+        'Unexpected MFA pre-lockout counter state.'
+    );
+}
+
+echo "MFA_PRELOCKOUT_FAILED_COUNT=1\n";
+
+$resetBaselineR39 = $db->prepare(
+    'UPDATE usuario_mfa '
+    . 'SET failed_count = 0, blocked_until = NULL '
+    . 'WHERE user_id = :uid '
+    . 'AND failed_count = 1 '
+    . 'AND blocked_until IS NULL'
+);
+
+$resetBaselineR39->execute([
+    'uid' => $accounts['admin']['id'],
+]);
+
+if ($resetBaselineR39->rowCount() !== 1) {
+    throw new RuntimeException(
+        'Synthetic MFA counter reset failed.'
+    );
+}
+
+$baselineQueryR39->execute([
+    'uid' => $accounts['admin']['id'],
+]);
+
+$zeroRowR39 = $baselineQueryR39->fetch(
+    PDO::FETCH_ASSOC
+);
+
+if (
+    !is_array($zeroRowR39)
+    || (int)$zeroRowR39['failed_count'] !== 0
+    || $zeroRowR39['blocked_until'] !== null
+) {
+    throw new RuntimeException(
+        'Synthetic MFA counter reset not persisted.'
+    );
+}
+
+echo "MFA_PRELOCKOUT_BASELINE=ZERO_VERIFIED\n";
+
+$limiterR39 = clientR39();
+
+$limiterStartR39 = mfaPendingLoginR39(
+    $limiterR39,
+    $adminAccountR39
+);
+
+checkR39(
+    $limiterStartR39['status'] === 303,
+    'MFA_WRONG_CODE_CHALLENGE_CREATED'
+);
+
+$limiterFormR39 = requestR39(
+    $limiterR39,
+    '/mfa-verificar.php'
+);
+
+$limiterCsrfR39 = csrfR39(
+    $limiterFormR39['body']
+);
+
+checkR39(
+    $limiterFormR39['status'] === 200
+    && $limiterCsrfR39 !== null,
+    'MFA_WRONG_CODE_CHALLENGE_READY'
+);
+
+$wrongR39 = [
+    'csrf_token' => $limiterCsrfR39,
+    'code' => 'INVALID_TOTP',
+];
+
+$r1R39 = requestR39(
+    $limiterR39,
+    '/mfa-verificar.php',
+    $wrongR39
+);
+
+checkR39(
+    $r1R39['status'] === 200,
+    'MFA_WRONG_CODE_ATTEMPT_1_DENIED'
+);
+
+$r2R39 = requestR39(
+    $limiterR39,
+    '/mfa-verificar.php',
+    $wrongR39
+);
+
+checkR39(
+    $r2R39['status'] === 200,
+    'MFA_WRONG_CODE_ATTEMPT_2_DENIED'
+);
+
+$r3R39 = requestR39(
+    $limiterR39,
+    '/mfa-verificar.php',
+    $wrongR39
+);
+
+checkR39(
+    $r3R39['status'] === 200,
+    'MFA_WRONG_CODE_ATTEMPT_3_DENIED'
+);
+
+$r4R39 = requestR39(
+    $limiterR39,
+    '/mfa-verificar.php',
+    $wrongR39
+);
+
+checkR39(
+    $r4R39['status'] === 200,
+    'MFA_WRONG_CODE_ATTEMPT_4_DENIED'
+);
+
+$r5R39 = requestR39(
+    $limiterR39,
+    '/mfa-verificar.php',
+    $wrongR39
+);
+
+checkR39(
+    $r5R39['status'] === 303
+    && str_contains(
+        $r5R39['headers'],
+        '/login.php'
+    ),
+    'MFA_FIFTH_WRONG_CODE_ENDS_PENDING_SESSION'
+);
+
+$limitQ = $db->prepare(
+    'SELECT failed_count, '
+    . '(blocked_until > NOW()) AS locked '
+    . 'FROM usuario_mfa WHERE user_id = :uid'
+);
+
+$limitQ->execute([
+    'uid' => $accounts['admin']['id'],
+]);
+
+$limitRowR39 = $limitQ->fetch(PDO::FETCH_ASSOC);
+
+checkR39(
+    is_array($limitRowR39)
+    && (int)$limitRowR39['failed_count'] === 5
+    && (int)$limitRowR39['locked'] === 1,
+    'MFA_DATABASE_LOCKOUT_AFTER_FIVE_FAILURES'
+);
+
+// Test a valid recovery code while locked.
+
+$blockR39 = clientR39();
+
+$blockStartR39 = mfaPendingLoginR39(
+    $blockR39,
+    $adminAccountR39
+);
+
+checkR39(
+    $blockStartR39['status'] === 303,
+    'MFA_LOCKED_ACCOUNT_PASSWORD_STILL_PENDING'
+);
+
+$blockFormR39 = requestR39(
+    $blockR39,
+    '/mfa-verificar.php'
+);
+
+$blockCsrfR39 = csrfR39(
+    $blockFormR39['body']
+);
+
+checkR39(
+    $blockFormR39['status'] === 200
+    && $blockCsrfR39 !== null,
+    'MFA_LOCKED_CHALLENGE_READY'
+);
+
+$unusedRecoveryR39 = implode(
+    '-',
+    str_split(
+        strtoupper(
+            bin2hex(random_bytes(16))
+        ),
+        4
+    )
+);
+
+$unusedRecoveryHashR39 = agendaMfaRecoveryHash(
+    $unusedRecoveryR39
+);
+
+$recoveryInsertR39 = $db->prepare(
+    'INSERT INTO usuario_mfa_recuperacion '
+    . '(user_id,code_hash) VALUES (:uid,:hash)'
+);
+
+$recoveryInsertR39->execute([
+    'uid' => $accounts['admin']['id'],
+    'hash' => $unusedRecoveryHashR39,
+]);
+
+$blockedValidR39 = requestR39(
+    $blockR39,
+    '/mfa-verificar.php',
+    [
+        'csrf_token' => $blockCsrfR39,
+        'code' => $unusedRecoveryR39,
+    ]
+);
+
+checkR39(
+    $blockedValidR39['status'] === 200,
+    'MFA_VALID_RECOVERY_REJECTED_DURING_LOCKOUT'
+);
+
+$recoveryQ = $db->prepare(
+    'SELECT used_at FROM usuario_mfa_recuperacion '
+    . 'WHERE user_id=:uid AND code_hash=:hash'
+);
+
+$recoveryQ->execute([
+    'uid' => $accounts['admin']['id'],
+    'hash' => $unusedRecoveryHashR39,
+]);
+
+checkR39(
+    $recoveryQ->fetchColumn() === null,
+    'MFA_LOCKOUT_DOES_NOT_CONSUME_RECOVERY_CODE'
+);
+
+// Unlock only the disposable synthetic database.
+
+$unlockR39 = $db->prepare(
+    'UPDATE usuario_mfa SET failed_count=0, '
+    . 'blocked_until=NULL '
+    . 'WHERE user_id=:uid AND blocked_until > NOW()'
+);
+
+$unlockR39->execute([
+    'uid' => $accounts['admin']['id'],
+]);
+
+checkR39(
+    $unlockR39->rowCount() === 1,
+    'MFA_SYNTHETIC_LOCKOUT_RESET'
+);
+
+$unlockedR39 = requestR39(
+    $blockR39,
+    '/mfa-verificar.php',
+    [
+        'csrf_token' => $blockCsrfR39,
+        'code' => $unusedRecoveryR39,
+    ]
+);
+
+checkR39(
+    $unlockedR39['status'] === 303
+    && str_contains(
+        $unlockedR39['headers'],
+        'Location: /'
+    ),
+    'MFA_RECOVERY_SUCCEEDS_AFTER_UNLOCK'
+);
+
+$recoveryQ->execute([
+    'uid' => $accounts['admin']['id'],
+    'hash' => $unusedRecoveryHashR39,
+]);
+
+checkR39(
+    is_string($recoveryQ->fetchColumn()),
+    'MFA_RECOVERY_CODE_USED_AFTER_UNLOCK'
+);
+
+$adminAfterR39 = requestR39(
+    $admin,
+    '/api/search.php?q=R39H2C3'
+);
+
+checkR39(
+    $adminAfterR39['status'] === 200,
+    'MFA_OTHER_VERIFIED_SESSION_UNAFFECTED'
+);
+
+foreach (
+    [
+        $expiredR39,
+        $futureR39,
+        $limiterR39,
+        $blockR39,
+    ] as $tempClientR39
+) {
+    curl_close($tempClientR39);
+}
+
+// END_R39_H2E2A_TESTS
+
+if ($checks !== 107) {
     fwrite(
         STDERR,
-        "FAIL: ASSERTION_COUNT: actual={$checks}, expected=82\n"
+        "FAIL: ASSERTION_COUNT: actual={$checks}, expected=107\n"
     );
     exit(1);
 }
 
-echo "R39_HTTPS_AUTHENTICATED=PASS_82_TESTS\n";
+echo "R39_HTTPS_AUTHENTICATED=PASS_107_TESTS\n";
 
 curl_close($a);
 curl_close($b);
