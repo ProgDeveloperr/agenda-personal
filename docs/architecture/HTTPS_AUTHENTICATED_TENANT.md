@@ -162,3 +162,58 @@ Antes de comprobar cinco intentos fallidos:
 
 No se modifica la aplicacion ni su comportamiento
 de autenticacion. No se utilizan credenciales reales.
+
+## R39-H2E2B2 — Concurrencia PHP/MariaDB de MFA
+
+Se incorporan dos escenarios con dos procesos PHP independientes:
+
+- Competencia simultanea por el mismo paso TOTP.
+- Competencia simultanea por el mismo codigo de recuperacion.
+
+Cada proceso utiliza su propia sesion MFA pendiente y
+una conexion PDO independiente. Las sesiones se crean
+mediante el login real con contrasena sintetica.
+
+El coordinador mantiene la fila usuario_mfa bloqueada
+con SELECT FOR UPDATE mientras ambos procesos
+alcanzan la llamada de verificacion.
+
+Resultados exigidos:
+- Exactamente un proceso acepta el codigo.
+- Exactamente un proceso lo rechaza.
+- Solo la sesion ganadora obtiene autenticacion.
+- last_used_step se persiste una unica vez.
+- El codigo de recuperacion queda marcado como usado.
+- La base efimera se elimina tras las pruebas.
+
+La cuenta ADMIN 91004 se crea exclusivamente en
+agenda_r39_staging. Los secretos y archivos de barrera
+permanecen en el tmpfs del contenedor temporal.
+
+Este ensayo caracteriza concurrencia en la capa PHP y
+MariaDB. No equivale a una prueba HTTP de carga ni
+a una auditoria completa de seguridad SaaS.
+
+### R39-H2E2B2-R1 — Correccion del ejecutor
+
+El primer ensayo de concurrencia no llego a la
+barrera de sincronizacion.
+
+Ambos procesos PHP terminaron con exit_code=42
+antes de acceder a la funcion MFA.
+
+El diagnostico encontro un delimitador PCRE
+incorrecto en la validacion del directorio
+temporal de los trabajadores.
+
+Se corrigio exclusivamente esa expresion regular.
+
+No se alteraron:
+- La funcion productiva de verificacion MFA.
+- Los bloqueos y las transacciones MariaDB.
+- Los requisitos de un unico ganador por codigo.
+- La cuenta y la base de datos productivas.
+
+La prueba exige dos procesos independientes,
+dos sesiones distintas y un unico consumo
+persistido para TOTP y recuperacion.

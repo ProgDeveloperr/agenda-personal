@@ -219,6 +219,10 @@ sudo -n docker run \
             tail -n 20 /tmp/r39-tls.log
             exit 1
         fi
+
+        echo "[R39 MFA TRUE CONCURRENCY]"
+        php -d session.save_path=/tmp/r39-sessions \
+            /var/www/tests/integration/mfa_concurrency.php
     '
 
 echo 'H2C3_STAGE=PASS'
