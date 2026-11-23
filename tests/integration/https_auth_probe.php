@@ -2104,15 +2104,17 @@ foreach (
 
 // END_R39_H2E2A_TESTS
 
-if ($checks !== 107) {
+require __DIR__ . '/https_tenant_read_probe.php';
+
+if ($checks !== 139) {
     fwrite(
         STDERR,
-        "FAIL: ASSERTION_COUNT: actual={$checks}, expected=107\n"
+        "FAIL: ASSERTION_COUNT: actual={$checks}, expected=139\n"
     );
     exit(1);
 }
 
-echo "R39_HTTPS_AUTHENTICATED=PASS_107_TESTS\n";
+echo "R39_HTTPS_AUTHENTICATED=PASS_139_TESTS\n";
 
 curl_close($a);
 curl_close($b);
