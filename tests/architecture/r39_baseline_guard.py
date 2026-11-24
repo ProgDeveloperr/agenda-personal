@@ -19,6 +19,7 @@ TAREAS_SERVICE = "app/Modules/Tareas/Service.php"
 TAREAS_POLICY = "app/Modules/Tareas/DeletionPolicy.php"
 
 ALLOWED = {
+    "public/tareas.php",
     SERVICE,
     POLICY,
     TAREAS_LEGACY,
@@ -258,6 +259,87 @@ try:
         + b"    tareasEliminarIndividualR39($userId, $id);\n"
         + b"}\n"
     )
+
+    # R39-H4E: verify exactly the approved extraction.
+    # The original baseline and earlier checks remain intact.
+    import hashlib
+
+    original_controller = git(
+        "show", BASE + ":public/tareas.php"
+    )
+
+    stats_start = b"$stmtStats =\n    db()->prepare("
+    stats_end = b"\n\n$totalTareas ="
+
+    if (
+        original_controller.count(stats_start) != 1
+        or original_controller.count(stats_end) != 1
+    ):
+        fail("TAREAS_STATS_BASELINE_CHANGED")
+
+    source_start = original_controller.index(stats_start)
+    source_end = original_controller.index(
+        stats_end, source_start
+    )
+
+    original_stats = original_controller[
+        source_start:source_end
+    ]
+
+    if (
+        hashlib.sha256(original_stats).hexdigest()
+        != "32042eeed1e7dd6388209a21f784444c9ae2784833e9b28f0fa3bd82305dc94a"
+    ):
+        fail("TAREAS_STATS_SQL_CHANGED")
+
+    helper_body = (
+        original_stats
+        .replace(b"$tenantUserId", b"$userId")
+        .replace(b"$hoySql", b"$hoy")
+    )
+
+    helper_lines = helper_body.splitlines(keepends=True)
+
+    helper_indented = b"".join(
+        b"    " + line if line.strip() else line
+        for line in helper_lines
+    )
+
+    expected_helper = (
+        b"function obtenerEstadisticasTareas("
+        b"int $userId, string $hoy): array\n"
+        b"{\n"
+        + helper_indented
+        + b"\n\n    return $stats;\n"
+        b"}\n"
+    )
+
+    service_anchor_h4e = (
+        b"require_once __DIR__ . '/Service.php';"
+    )
+
+    if expected_tareas_module.count(service_anchor_h4e) != 1:
+        fail("TAREAS_STATS_REPOSITORY_ANCHOR_CHANGED")
+
+    expected_tareas_module = expected_tareas_module.replace(
+        service_anchor_h4e,
+        expected_helper + b"\n\n" + service_anchor_h4e,
+        1,
+    )
+
+    expected_controller = original_controller.replace(
+        original_stats,
+        b"$stats =\n"
+        b"    obtenerEstadisticasTareas("
+        b"$tenantUserId, $hoySql);",
+        1,
+    )
+
+    if (
+        (ROOT / "public/tareas.php").read_bytes()
+        != expected_controller
+    ):
+        fail("TAREAS_STATS_CONTROLLER_CHANGED")
 
     if (
         (ROOT / TAREAS_MODULE).read_bytes()

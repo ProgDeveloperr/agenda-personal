@@ -1120,59 +1120,8 @@ $hoySql =
     );
 
 
-$stmtStats =
-    db()->prepare(
-        "
-        SELECT
-            COUNT(*) AS total,
-
-            SUM(
-                estado IN (
-                    'PENDIENTE',
-                    'EN_PROGRESO'
-                )
-            ) AS abiertas,
-
-            SUM(
-                estado IN (
-                    'PENDIENTE',
-                    'EN_PROGRESO'
-                )
-                AND fecha_limite < :hoy_vencidas
-            ) AS vencidas,
-
-            SUM(
-                estado IN (
-                    'PENDIENTE',
-                    'EN_PROGRESO'
-                )
-                AND fecha_limite = :hoy_hoy
-            ) AS hoy,
-
-            SUM(
-                estado = 'COMPLETADA'
-            ) AS completadas
-
-        FROM tareas
-            WHERE user_id=:user_id
-        "
-    );
-
-
-$stmtStats->execute([
-    'user_id' => $tenantUserId,
-        'hoy_vencidas' =>
-        $hoySql,
-
-    'hoy_hoy' =>
-        $hoySql,
-]);
-
-
 $stats =
-    $stmtStats->fetch()
-    ?: [];
-
+    obtenerEstadisticasTareas($tenantUserId, $hoySql);
 
 $totalTareas =
     (int) (
