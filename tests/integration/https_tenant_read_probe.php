@@ -536,6 +536,9 @@ checkR39(
     'H3B1_BOTH_TENANT_FIXTURES_PRESERVED'
 );
 
+require __DIR__ . '/https_tenant_mutation_pilot.php';
+require __DIR__ . '/https_tenant_materias_update_probe.php';
+
 curl_close($h3A);
 curl_close($h3B);
 
