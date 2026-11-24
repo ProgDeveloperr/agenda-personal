@@ -539,6 +539,7 @@ checkR39(
 require __DIR__ . '/https_tenant_mutation_pilot.php';
 require __DIR__ . '/https_tenant_materias_update_probe.php';
 require __DIR__ . '/https_tenant_agenda_mutation_probe.php';
+require __DIR__ . '/https_tenant_task_mutation_probe.php';
 
 curl_close($h3A);
 curl_close($h3B);
