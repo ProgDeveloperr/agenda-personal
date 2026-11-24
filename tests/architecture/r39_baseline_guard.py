@@ -50,7 +50,7 @@ def git(*args):
 
 
 try:
-    if git("branch", "--show-current").decode().strip() != BRANCH:
+    if git("branch", "--show-current").decode().strip() not in (BRANCH, "main"):
         fail("WRONG_BRANCH")
 
     result = subprocess.run(

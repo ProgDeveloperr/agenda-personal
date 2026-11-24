@@ -31,8 +31,9 @@ cd "$ROOT" || fail "REPOSITORY_MISSING"
 [[ "$ROOT" != "/srv/docker/agenda-personal" ]] \
     || fail "PRODUCTION_PATH"
 
-[[ "$(git branch --show-current)" == \
-    "refactor/r39-architecture" ]] \
+R39_TEST_BRANCH="$(git branch --show-current)"
+[[ "$R39_TEST_BRANCH" == "refactor/r39-architecture" || \
+   "$R39_TEST_BRANCH" == "main" ]] \
     || fail "WRONG_BRANCH"
 
 for f in \

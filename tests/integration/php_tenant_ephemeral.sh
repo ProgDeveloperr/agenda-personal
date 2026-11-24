@@ -38,8 +38,9 @@ cd "$ROOT" || fail "REPOSITORY_NOT_FOUND"
 [[ "$ROOT" != "/srv/docker/agenda-personal" ]] \
     || fail "PRODUCTION_DIRECTORY"
 
-[[ "$(git branch --show-current)" == \
-    "refactor/r39-architecture" ]] \
+R39_TEST_BRANCH="$(git branch --show-current)"
+[[ "$R39_TEST_BRANCH" == "refactor/r39-architecture" || \
+   "$R39_TEST_BRANCH" == "main" ]] \
     || fail "WRONG_BRANCH"
 
 for file in \

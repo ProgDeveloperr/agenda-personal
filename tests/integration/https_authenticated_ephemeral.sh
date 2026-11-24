@@ -9,7 +9,7 @@ ROOT="$(
 cd "$ROOT"
 
 ORIGINAL='tests/integration/php_tenant_ephemeral.sh'
-EXPECTED_SHA='2a9949fd64e38adb69e6f4d18c61dbb89ff93099c6791c3d2751dd567c14a7d1'
+EXPECTED_SHA='5ae09fd0486b0b9aba35e55499fb486a3b84c562dd92a10b491763335e381254'
 
 actual="$(sha256sum "$ORIGINAL" | awk '{print $1}')"
 
