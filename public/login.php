@@ -75,7 +75,7 @@ $token = htmlspecialchars(csrfToken(), ENT_QUOTES, 'UTF-8');
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/assets/css/r46-login-designer.css?v=1">
+<link rel="stylesheet" href="/assets/css/r46-login-designer.css?v=2">
 <link rel="icon" href="/assets/icons/agil-hola-taskbar-32.png?v=3e4f3c6e8665eba2" sizes="32x32" type="image/png">
 <link rel="shortcut icon" href="/assets/icons/agil-hola-taskbar.ico?v=3e4f3c6e8665eba2">
 <link rel="apple-touch-icon" href="/assets/icons/agil-hola-taskbar-180.png?v=3e4f3c6e8665eba2">
@@ -199,7 +199,7 @@ $token = htmlspecialchars(csrfToken(), ENT_QUOTES, 'UTF-8');
           <span class="tag"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3.5h8.5L19 8v12.5H6z"/><path d="M14.5 3.5V8H19M9.5 13h6M9.5 16.5h4"/></svg>Notas</span>
         </div>
 
-        <canvas class="planet" id="pMain"></canvas>
+        <img class="planet-img" alt="" decoding="async" width="1410" height="798" src="/assets/img/r48-saturno-realista.webp?v=1">
 
         <!-- Mitad delantera de anillo y órbitas -->
         <svg class="orbits front" viewBox="0 0 760 760">
@@ -226,6 +226,6 @@ $token = htmlspecialchars(csrfToken(), ENT_QUOTES, 'UTF-8');
   </section>
 </main>
 
-<script src="/assets/js/r46-login-designer.js?v=1" defer></script>
+<script src="/assets/js/r46-login-designer.js?v=2" defer></script>
 </body>
 </html>
