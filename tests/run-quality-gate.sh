@@ -139,6 +139,24 @@ fi
 echo "GIT_DIFF_CHECK=PASS"
 
 echo
+echo "[2B] PREPUBLICATION SECRET CHECK"
+
+SCANNER="$ROOT/tests/security/scan_tracked_secrets.py"
+
+[[ -f "$SCANNER" && ! -L "$SCANNER" ]] ||
+    fail "SECRET_SCANNER_MISSING"
+
+if ! python3 -B "$SCANNER" --self-test; then
+    fail "SECRET_SCANNER_SELF_TEST_FAILED"
+fi
+
+if ! python3 -B "$SCANNER" --check; then
+    fail "SECRET_SCANNER_CHECK_FAILED"
+fi
+
+echo "PREPUBLICATION_SECRET_CHECK=PASS"
+
+echo
 echo "[3] ISOLATED PHP TEST SUITE"
 
 if [[ "$MODE" == "--php" || "$MODE" == "--integration" ]]; then

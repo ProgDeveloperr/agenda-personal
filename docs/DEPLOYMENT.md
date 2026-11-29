@@ -86,3 +86,7 @@ Para cambios posteriores al despliegue inicial, consultar el [manual operativo d
 ## Controles de calidad R42
 
 Para ejecutar las validaciones estáticas, PHP y de integración aislada, consultar el [manual del Quality Gate](operations/R42_QUALITY_GATE.md).
+
+## Controles preventivos R43
+
+Las comprobaciones de secretos y la integración estática con GitHub Actions se documentan en el [manual R43](operations/R43_STATIC_CI.md).
