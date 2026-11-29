@@ -184,10 +184,13 @@
   .orbits{left:0;top:0;width:760px;height:760px;overflow:visible}
   .orbits.back{z-index:1}
   .orbits.front{z-index:4}
-  .planet{left:0;top:0;width:760px;height:760px;z-index:3;pointer-events:none}
+  .planet-img{left:57.1px;top:194.7px;width:642.7px;height:363.7px;z-index:3;pointer-events:none;user-select:none;display:block;object-fit:contain;animation:r48-saturn-bob 14s ease-in-out infinite}
+  @keyframes r48-saturn-bob{50%{transform:translateY(-7px) rotate(-.4deg)}}
+  .glow{animation:r48-saturn-breathe 9s ease-in-out infinite}
+  @keyframes r48-saturn-breathe{50%{opacity:.65;transform:translate(-50%,-50%) scale(1.06)}}
   .mini{left:600px;top:92px;width:80px;height:80px;z-index:1;animation:float 9s ease-in-out infinite}
   .mini.pink{left:78px;top:600px;width:48px;height:48px;animation-duration:11s;animation-direction:reverse}
-  .no-gl .planet{left:230px;top:230px;width:300px;height:300px;border-radius:50%;background:radial-gradient(circle at 32% 28%,#cbc3ff,#5b46e6 45%,#120c45 90%)}
+  
   .no-gl .mini{border-radius:50%;width:54px;height:54px;background:radial-gradient(circle at 35% 30%,#dcfffa,#5eead4 34%,#0f766e 74%,#042f2e)}
   .no-gl .mini.pink{width:24px;height:24px;background:radial-gradient(circle at 35% 30%,#ffe4f6,#f472b6 40%,#831843 85%)}
   @keyframes float{50%{transform:translateY(-12px)}}

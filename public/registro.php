@@ -181,7 +181,7 @@ $usuarioSeguro = htmlspecialchars(
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/assets/css/r47-registro-designer.css?v=1">
+<link rel="stylesheet" href="/assets/css/r47-registro-designer.css?v=2">
     <link rel="icon" href="/assets/icons/agil-hola-taskbar-32.png?v=3e4f3c6e8665eba2" sizes="32x32" type="image/png">
     <link rel="shortcut icon" href="/assets/icons/agil-hola-taskbar.ico?v=3e4f3c6e8665eba2">
     <link rel="apple-touch-icon" href="/assets/icons/agil-hola-taskbar-180.png?v=3e4f3c6e8665eba2">
@@ -357,7 +357,7 @@ $usuarioSeguro = htmlspecialchars(
           <span class="tag"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="1"/></svg>Objetivos</span>
         </div>
 
-        <canvas class="planet" id="pMain"></canvas>
+        <img class="planet-img" alt="" decoding="async" width="1410" height="798" src="/assets/img/r48-saturno-realista.webp?v=1">
 
         <!-- Mitad delantera de anillo y órbitas -->
         <svg class="orbits front" viewBox="0 0 760 760">
@@ -384,6 +384,6 @@ $usuarioSeguro = htmlspecialchars(
   </section>
 </main>
 
-<script src="/assets/js/r47-registro-designer.js?v=1" defer></script>
+<script src="/assets/js/r47-registro-designer.js?v=2" defer></script>
 </body>
 </html>

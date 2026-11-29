@@ -274,8 +274,6 @@ void main(){
   let planets = [];
   try {
     planets = [
-      makePlanet(document.getElementById('pMain'), { R:.40, ring:true, type:0, tilt:14, incl:17, seed:3.7, spin:.035, bands:5.2, warp:.8,
-        uC1:'#3a3180', uC2:'#958cd2', uC3:'#e2dcef', uC4:'#5fc9c0', uAtmo:'#8f86ff', max:1500 }),
       makePlanet(document.getElementById('pTeal'), { R:.62, ring:false, type:1, tilt:-20, incl:10, seed:11.2, spin:.05, bands:2.4, warp:.22,
         uC1:'#0f4f5a', uC2:'#3fa9a8', uC3:'#bff3ea', uC4:'#7dd3fc', uAtmo:'#5eead4', max:300 }),
       makePlanet(document.getElementById('pPink'), { R:.55, ring:false, type:2, tilt:10, incl:5, seed:27.4, spin:.06, bands:0, warp:0,
