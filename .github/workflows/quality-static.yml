@@ -23,6 +23,35 @@ jobs:
         uses: actions/checkout@v4
         with:
           persist-credentials: false
+          fetch-depth: 0
+
+      - name: Resolve audited commit range
+        shell: bash
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          PUSH_BEFORE_SHA: ${{ github.event.before }}
+        run: |
+          set -Eeuo pipefail
+
+          case "$EVENT_NAME" in
+            pull_request)
+              BASE_SHA="$PR_BASE_SHA"
+              ;;
+            push)
+              BASE_SHA="$PUSH_BEFORE_SHA"
+              ;;
+            workflow_dispatch)
+              BASE_SHA="$(git rev-parse HEAD^)"
+              ;;
+            *)
+              echo "Unsupported workflow event"
+              exit 1
+              ;;
+          esac
+
+          echo "R44_DIFF_BASE=$BASE_SHA" >> "$GITHUB_ENV"
+          echo "R44_DIFF_HEAD=$(git rev-parse HEAD)" >> "$GITHUB_ENV"
 
       - name: Run static quality gate
         shell: bash

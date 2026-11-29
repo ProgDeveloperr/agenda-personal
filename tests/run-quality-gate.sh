@@ -139,6 +139,51 @@ fi
 echo "GIT_DIFF_CHECK=PASS"
 
 echo
+echo "[2A] COMMITTED CHANGE WHITESPACE CHECK"
+
+if [[ "${GITHUB_ACTIONS:-false}" == "true" ]]; then
+    [[ -n "${R44_DIFF_BASE:-}" && -n "${R44_DIFF_HEAD:-}" ]] ||
+        fail "CI_COMMIT_RANGE_MISSING"
+fi
+
+if [[ -n "${R44_DIFF_BASE:-}" || -n "${R44_DIFF_HEAD:-}" ]]; then
+
+    [[ "${R44_DIFF_BASE:-}" =~ ^[0-9a-f]{40}$ ]] ||
+        fail "COMMIT_RANGE_BASE_INVALID"
+
+    [[ "${R44_DIFF_HEAD:-}" =~ ^[0-9a-f]{40}$ ]] ||
+        fail "COMMIT_RANGE_HEAD_INVALID"
+
+    CURRENT_HEAD="$(git -C "$ROOT" rev-parse HEAD)" ||
+        fail "CURRENT_HEAD_UNAVAILABLE"
+
+    [[ "$CURRENT_HEAD" == "$R44_DIFF_HEAD" ]] ||
+        fail "COMMIT_RANGE_HEAD_MISMATCH"
+
+    git -C "$ROOT" cat-file -e "${R44_DIFF_BASE}^{commit}" \
+        >/dev/null 2>&1 ||
+        fail "COMMIT_RANGE_BASE_NOT_FOUND"
+
+    git -C "$ROOT" cat-file -e "${R44_DIFF_HEAD}^{commit}" \
+        >/dev/null 2>&1 ||
+        fail "COMMIT_RANGE_HEAD_NOT_FOUND"
+
+    git -C "$ROOT" merge-base --is-ancestor \
+        "$R44_DIFF_BASE" "$R44_DIFF_HEAD" ||
+        fail "COMMIT_RANGE_NOT_ANCESTRAL"
+
+    if ! git -C "$ROOT" diff --check \
+        "$R44_DIFF_BASE" "$R44_DIFF_HEAD"; then
+        fail "COMMITTED_WHITESPACE_ERROR"
+    fi
+
+    echo "GIT_COMMIT_RANGE_CHECK=PASS"
+
+else
+    echo "GIT_COMMIT_RANGE_CHECK=SKIPPED_LOCAL"
+fi
+
+echo
 echo "[2B] PREPUBLICATION SECRET CHECK"
 
 SCANNER="$ROOT/tests/security/scan_tracked_secrets.py"
