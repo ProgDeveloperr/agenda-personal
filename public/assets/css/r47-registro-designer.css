@@ -240,3 +240,86 @@
 
 /* R47: vista de confirmación tras el registro (sin alterar la maqueta). */
 .success-action{text-decoration:none}
+
+/* R48 — pulido visual compartido para acceso y registro. */
+:root{
+  --muted:#a8b2d0;
+  --field:rgba(255,255,255,.05);
+}
+::selection{background:rgba(155,107,255,.38);color:#fff}
+body{text-rendering:optimizeLegibility}
+.panel{
+  background:linear-gradient(180deg,rgba(11,13,37,.87),rgba(6,8,23,.93));
+}
+.panel::after{
+  box-shadow:0 0 22px rgba(138,108,255,.14);
+}
+.brand{
+  border:1px solid transparent;
+  transition:background .2s,border-color .2s,transform .2s;
+}
+.brand:hover{
+  border-color:rgba(190,185,255,.14);
+  background:rgba(255,255,255,.045);
+  transform:translateY(-1px);
+}
+h1{text-shadow:0 9px 32px rgba(109,94,252,.12)}
+.lead{color:#aeb6d2}
+.field label{color:#e3e8ff}
+.control{
+  background:linear-gradient(155deg,rgba(255,255,255,.068),rgba(255,255,255,.022) 80%);
+  border-color:rgba(183,179,255,.17);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.045),0 12px 30px -26px rgba(67,55,160,.75);
+  transition:border-color .22s,box-shadow .22s,background .22s;
+}
+.control:hover{border-color:rgba(190,190,255,.29)}
+.control:focus-within{
+  border-color:rgba(161,147,255,.94);
+  background:linear-gradient(155deg,rgba(121,101,255,.12),rgba(255,255,255,.034));
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.075),0 0 0 4px rgba(122,105,250,.15),0 12px 34px -24px rgba(104,79,240,.8);
+}
+.control input{caret-color:#89f6df}
+.control input::placeholder{color:#919bc0;opacity:1}
+.control .ico{color:#959fc4}
+.control:focus-within .ico{color:#80efdb}
+.eye:hover{color:#c1fff3}
+.submit{
+  border:1px solid rgba(226,220,255,.28);
+  background:linear-gradient(105deg,#5749ef 0%,#7760ff 52%,#9c6cfb 100%);
+  box-shadow:0 19px 43px -18px rgba(117,90,255,.92),inset 0 1px 0 rgba(255,255,255,.28);
+}
+.submit:hover{
+  box-shadow:0 24px 49px -16px rgba(120,89,255,.95),inset 0 1px 0 rgba(255,255,255,.34);
+}
+.invite a:hover{color:#8ff4e0}
+.invite a:focus-visible{
+  outline:2px solid var(--mint);
+  outline-offset:5px;
+  border-radius:2px;
+}
+.secure{color:#a9b4d1}
+.foot{color:#8791b7}
+@media (max-width:980px){
+  .card{
+    background:rgba(9,12,32,.84);
+    border-color:rgba(188,179,255,.15);
+    box-shadow:0 33px 86px -34px rgba(0,0,0,.96),inset 0 1px 0 rgba(255,255,255,.035);
+  }
+}
+@media (prefers-reduced-motion:reduce){
+  .brand:hover,.submit:hover{transform:none!important}
+}
+.hint{color:#a3add0}
+.count{color:#a8b3d5}
+.paste{
+  border-color:rgba(197,186,255,.22);
+  background:rgba(124,102,255,.095);
+}
+.paste:hover{background:rgba(124,102,255,.22)}
+.meter{gap:7px}
+.meter i{height:5px;background:rgba(195,184,255,.13)}
+.form-error{
+  border-color:rgba(255,154,166,.37);
+  background:linear-gradient(135deg,rgba(248,113,113,.10),rgba(248,113,113,.045));
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.025);
+}
