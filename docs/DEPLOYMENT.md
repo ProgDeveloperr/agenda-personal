@@ -90,3 +90,7 @@ Para ejecutar las validaciones estáticas, PHP y de integración aislada, consul
 ## Controles preventivos R43
 
 Las comprobaciones de secretos y la integración estática con GitHub Actions se documentan en el [manual R43](operations/R43_STATIC_CI.md).
+
+## Validación de commits R44
+
+El control de diferencias confirmadas en GitHub Actions y las pruebas de rechazo se documentan en el [manual R44](operations/R44_COMMIT_RANGE_CI.md).
