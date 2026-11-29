@@ -78,3 +78,7 @@ La versión publicada corresponde al código revisado del proyecto existente. Pa
 crear una nueva instancia se necesita documentar y probar una plantilla de Docker
 Compose ajustada a la infraestructura concreta. El `compose.yml` **productivo** no
 se publica sin revisión de secretos y rutas privadas.
+
+## Procedimiento operativo de actualizaciones
+
+Para cambios posteriores al despliegue inicial, consultar el [manual operativo de releases](operations/RELEASE_RUNBOOK.md) y el [registro de consolidación R40](operations/R40_RELEASE_RECORD.md).
