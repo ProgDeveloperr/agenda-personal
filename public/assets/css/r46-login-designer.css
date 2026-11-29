@@ -268,3 +268,36 @@ h1{text-shadow:0 9px 32px rgba(109,94,252,.12)}
   background:linear-gradient(135deg,rgba(248,113,113,.095),rgba(248,113,113,.045));
   box-shadow:inset 0 1px 0 rgba(255,255,255,.025);
 }
+
+/* R49: logotipo zYgY definitivo — recurso único, sin cambiar layouts ni formularios. */
+.brand.zygy-brand{
+  display:inline-flex;
+  width:min(100%,310px);
+  max-width:100%;
+  align-items:center;
+  flex:none;
+  padding:0;
+  margin-left:0;
+  border:1px solid transparent;
+  border-radius:18px;
+}
+.brand.zygy-brand .zygy-wordmark{
+  display:block;
+  width:100%;
+  height:auto;
+  aspect-ratio:1100 / 370;
+  object-fit:contain;
+  object-position:left center;
+  filter:drop-shadow(0 9px 17px rgba(101,73,235,.16));
+  transition:transform .25s ease,filter .25s ease;
+}
+.brand.zygy-brand:hover .zygy-wordmark{
+  transform:translateY(-2px);
+  filter:drop-shadow(0 10px 20px rgba(111,72,244,.3));
+}
+@media(max-width:420px){
+  .brand.zygy-brand{width:min(100%,280px)}
+}
+@media(prefers-reduced-motion:reduce){
+  .brand.zygy-brand:hover .zygy-wordmark{transform:none}
+}
