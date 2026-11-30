@@ -8,7 +8,8 @@ $tenantUser = contextoTenantWebActual();
 if (($tenantUser['rol'] ?? '') !== 'ADMIN') {
     http_response_code(403);
     header('Cache-Control: no-store');
-    exit('Acceso restringido');
+    require '/var/www/app/views/r52-acceso-restringido.php';
+    exit;
 }
 $tenantUserId = (int) $tenantUser['id'];
 require_once '/var/www/app/database.php';
