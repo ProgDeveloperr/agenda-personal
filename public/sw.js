@@ -2,16 +2,17 @@
 
 
 const CACHE_VERSION =
-    'agenda-static-v2';
+    'agenda-static-v3';
 
 
 const CORE_ASSETS = [
     '/offline.html',
     '/manifest.webmanifest',
-    '/assets/icons/agenda-personal.svg',
-    '/assets/icons/icon-180.png',
-    '/assets/icons/icon-192.png',
-    '/assets/icons/icon-512.png',
+    '/assets/img/zygy-logo-definitivo-r49.webp',
+    '/assets/img/r48-saturno-realista.webp',
+    '/assets/icons/agil-hola-taskbar-192.png',
+    '/assets/icons/agil-hola-taskbar-512.png',
+    '/assets/icons/zygy-maskable-r52-512.png',
 ];
 
 
@@ -79,10 +80,8 @@ async function staticCacheFirst(
     request
 ) {
 
-    const cached =
-        await caches.match(
-            request
-        );
+    const cache = await caches.open(CACHE_VERSION);
+    const cached = await cache.match(request);
 
 
     if (cached) {
@@ -99,20 +98,21 @@ async function staticCacheFirst(
     if (
         response
         && response.ok
-        && response.type
-            === 'basic'
+        && response.type === 'basic'
+        && !response.redirected
+        && !/\b(?:private|no-store|no-cache)\b/i.test(
+            response.headers.get('Cache-Control') || ''
+        )
+        && !/\b(?:cookie|authorization)\b|\*/i.test(
+            response.headers.get('Vary') || ''
+        )
     ) {
-
-        const cache =
-            await caches.open(
-                CACHE_VERSION
-            );
-
-
-        await cache.put(
-            request,
-            response.clone()
-        );
+        // A cache write failure must not prevent delivery of a network response.
+        try {
+            await cache.put(request, response.clone());
+        } catch (_) {
+            // The static resource remains available from the network.
+        }
     }
 
 
@@ -186,10 +186,10 @@ self.addEventListener(
                     request
                 )
                     .catch(
-                        () =>
-                            caches.match(
-                                '/offline.html'
-                            )
+                        async () => {
+                            const cache = await caches.open(CACHE_VERSION);
+                            return (await cache.match('/offline.html')) || Response.error();
+                        }
                     )
             );
 
@@ -209,6 +209,12 @@ self.addEventListener(
                         return (await cache.match('/manifest.webmanifest')) || Response.error();
                     })
             );
+            return;
+        }
+
+
+        /* Las capturas del instalador se descargan bajo demanda. */
+        if (url.pathname.startsWith('/assets/screenshots/')) {
             return;
         }
 
