@@ -444,7 +444,7 @@ $etiquetasFiltro = [
     >
 
     <title>
-        Notificaciones | Agenda Personal
+        Notificaciones | zYgY
     </title>
 
         <!-- ARK3360_R35J_D_FLATPICKR_BASE_CSS -->
@@ -474,7 +474,7 @@ $etiquetasFiltro = [
 
     <meta
         name="application-name"
-        content="Agenda Personal"
+        content="zYgY Workspace"
     >
 
     <meta
@@ -494,7 +494,7 @@ $etiquetasFiltro = [
 
     <meta
         name="apple-mobile-web-app-title"
-        content="Agenda Personal"
+        content="zYgY Workspace"
     >
 <link rel="stylesheet" href="/assets/css/global-shell-legibilidad.css?v=3">
     <link rel="stylesheet" href="/assets/css/notificaciones-legibilidad.css?v=3">
