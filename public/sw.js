@@ -5,6 +5,9 @@ const CACHE_VERSION =
     'agenda-static-v3';
 
 
+const NAVIGATION_TIMEOUT_MS = 8000;
+
+
 const CORE_ASSETS = [
     '/offline.html',
     '/manifest.webmanifest',
@@ -120,6 +123,24 @@ async function staticCacheFirst(
 }
 
 
+async function navigationNetworkFirst(request) {
+    const controller = new AbortController();
+    const signal = AbortSignal.any([request.signal, controller.signal]);
+    const timeout = setTimeout(() => controller.abort(), NAVIGATION_TIMEOUT_MS);
+
+    try {
+        // Bound the wait for response headers; do not abort a response body
+        // that is already being delivered to the browser.
+        return await fetch(request, { signal });
+    } catch (_) {
+        const cache = await caches.open(CACHE_VERSION);
+        return (await cache.match('/offline.html')) || Response.error();
+    } finally {
+        clearTimeout(timeout);
+    }
+}
+
+
 self.addEventListener(
     'fetch',
     (event) => {
@@ -181,17 +202,7 @@ self.addEventListener(
             === 'navigate'
         ) {
 
-            event.respondWith(
-                fetch(
-                    request
-                )
-                    .catch(
-                        async () => {
-                            const cache = await caches.open(CACHE_VERSION);
-                            return (await cache.match('/offline.html')) || Response.error();
-                        }
-                    )
-            );
+            event.respondWith(navigationNetworkFirst(request));
 
             return;
         }
