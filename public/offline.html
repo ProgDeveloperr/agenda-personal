@@ -1,281 +1,182 @@
 <!doctype html>
-
-<html lang="es">
-
+<html lang="es-AR">
 <head>
-
     <meta charset="UTF-8">
-
-    <meta
-        name="viewport"
-        content="width=device-width, initial-scale=1"
-    >
-
-    <meta
-        name="theme-color"
-        content="#07111b"
-    >
-
-    <title>
-        Sin conexión | zYgY
-    </title>
-
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#07111b">
+    <title>Sin conexión | zYgY</title>
     <style>
-
         :root {
             color-scheme: dark;
+            --ink: #eef1ff;
+            --muted: #aeb6d2;
+            --mint: #5eead4;
+            --violet: #9b6bff;
         }
-
-        * {
-            box-sizing: border-box;
-        }
-
-        html,
-        body {
-            min-height: 100%;
-        }
-
+        * { box-sizing: border-box; }
         body {
             margin: 0;
-
             min-height: 100vh;
-
+            min-height: 100dvh;
+            color: var(--ink);
+            background: radial-gradient(ellipse at 70% 40%, #0d1032 0%, #060820 42%, #020309 100%);
+            font-family: Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
+        }
+        .layout {
+            min-height: 100vh;
+            min-height: 100dvh;
             display: grid;
-            place-items: center;
-
-            padding: 24px;
-
-            background:
-                radial-gradient(
-                    circle at top,
-                    #102438,
-                    #07111b 48%,
-                    #040a10
-                );
-
-            color: #dbe6ed;
-
-            font-family:
-                Inter,
-                ui-sans-serif,
-                system-ui,
-                -apple-system,
-                BlinkMacSystemFont,
-                "Segoe UI",
-                sans-serif;
+            grid-template-columns: minmax(360px, 480px) minmax(0, 1fr);
         }
-
-        main {
-            width: min(
-                100%,
-                440px
-            );
-
-            padding: 28px;
-
-            border:
-                1px solid
-                rgba(
-                    151,
-                    166,
-                    184,
-                    .12
-                );
-
-            border-radius: 18px;
-
-            background:
-                rgba(
-                    8,
-                    17,
-                    27,
-                    .92
-                );
-
-            box-shadow:
-                0 28px 70px
-                rgba(
-                    0,
-                    0,
-                    0,
-                    .34
-                );
+        .panel {
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            padding: clamp(24px, 5vw, 64px);
+            background: linear-gradient(180deg, rgba(11,13,37,.87), rgba(6,8,23,.93));
+            border-right: 1px solid rgba(155,107,255,.22);
         }
-
-        .mark {
-            width: 52px;
-            height: 52px;
-
-            display: grid;
-            place-items: center;
-
-            margin-bottom: 22px;
-
-            border:
-                1px solid
-                rgba(
-                    90,
-                    162,
-                    255,
-                    .18
-                );
-
-            border-radius: 15px;
-
-            background:
-                rgba(
-                    90,
-                    162,
-                    255,
-                    .05
-                );
+        .brand {
+            display: block;
+            width: min(100%, 310px);
+            height: auto;
+            margin-bottom: clamp(32px, 7vh, 70px);
+            filter: drop-shadow(0 9px 17px rgba(101,73,235,.16));
         }
-
-        .mark svg {
-            width: 27px;
-            height: 27px;
-
-            fill: none;
-
-            stroke: #67a9ff;
-
-            stroke-width: 1.7;
-
-            stroke-linecap: round;
-            stroke-linejoin: round;
-        }
-
-        .eyebrow {
-            color: #5a7489;
-
+        .status {
+            display: inline-flex;
+            align-items: center;
+            gap: 9px;
             font-size: 11px;
-            font-weight: 800;
-
-            letter-spacing: .08em;
-
+            font-weight: 700;
+            letter-spacing: .15em;
             text-transform: uppercase;
+            color: #fcd6a3;
         }
-
+        .dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: #fbbf24;
+            box-shadow: 0 0 0 4px rgba(251,191,36,.10);
+        }
         h1 {
-            margin:
-                7px
-                0
-                10px;
-
-            font-size: 31px;
-
+            margin: 18px 0 14px;
+            font-size: clamp(34px, 4vw, 48px);
+            line-height: 1.06;
             letter-spacing: -.045em;
         }
-
+        h1 span {
+            color: #c3bbff;
+            background: linear-gradient(92deg, #c3bbff, #8f7bff 45%, #5eead4);
+            background-clip: text;
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
         p {
+            color: var(--muted);
+            font-size: 15px;
+            line-height: 1.65;
             margin: 0;
-
-            color: #71889b;
-
-            font-size: 14px;
-
+        }
+        .retry {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            min-height: 54px;
+            margin-top: 28px;
+            padding: 12px 16px;
+            border: 1px solid rgba(226,220,255,.28);
+            border-radius: 13px;
+            background: linear-gradient(105deg, #5749ef, #7760ff 52%, #9c6cfb);
+            box-shadow: 0 19px 43px -18px rgba(117,90,255,.92);
+            color: white;
+            font-weight: 650;
+            font-size: 15px;
+            text-decoration: none;
+        }
+        .retry:hover { filter: brightness(1.1); }
+        .retry:focus-visible { outline: 2px solid var(--mint); outline-offset: 4px; }
+        .retry svg { width: 19px; height: 19px; flex: none; }
+        .privacy {
+            margin-top: 26px;
+            padding-top: 18px;
+            border-top: 1px solid rgba(255,255,255,.08);
+            font-size: 12px;
             line-height: 1.6;
         }
-
-        button {
-            width: 100%;
-            min-height: 44px;
-
-            margin-top: 24px;
-
-            border:
-                1px solid
-                rgba(
-                    53,
-                    220,
-                    120,
-                    .18
-                );
-
-            border-radius: 10px;
-
-            background:
-                rgba(
-                    53,
-                    220,
-                    120,
-                    .05
-                );
-
-            color: #67dc91;
-
-            font:
-                inherit;
-
-            font-size: 13px;
-            font-weight: 800;
-
-            cursor: pointer;
+        .scene {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 24px;
+            min-width: 0;
+            padding: 36px;
+            background: radial-gradient(ellipse at 50% 48%, rgba(109,94,252,.22), transparent 65%);
         }
-
+        .scene img {
+            display: block;
+            width: min(100%, 720px);
+            height: auto;
+            object-fit: contain;
+            filter: drop-shadow(0 0 40px rgba(109,94,252,.15));
+        }
+        .scene-caption {
+            text-transform: uppercase;
+            color: var(--mint);
+            font-size: 11px;
+            letter-spacing: .22em;
+            font-weight: 600;
+            text-align: center;
+        }
+        @media (max-width: 760px) {
+            .layout {
+                grid-template-columns: minmax(0, 1fr);
+                grid-template-rows: auto auto;
+                align-content: center;
+                gap: 0;
+                padding: 20px 16px;
+            }
+            .panel {
+                width: min(100%, 448px);
+                margin: 0 auto;
+                padding: 24px;
+                border: 1px solid rgba(188,179,255,.15);
+                border-radius: 24px;
+                box-shadow: 0 33px 86px -34px rgba(0,0,0,.96);
+            }
+            .brand { width: min(100%, 280px); margin-bottom: 28px; }
+            .scene { grid-row: 1; padding: 0 16px 12px; gap: 6px; }
+            .scene img { width: min(100%, 350px); max-height: 23vh; }
+            .scene-caption { display: none; }
+            h1 { font-size: clamp(32px, 8vw, 40px); }
+        }
+        @media (prefers-reduced-motion: reduce) {
+            *, *::before, *::after { animation: none !important; transition: none !important; }
+        }
     </style>
-
 </head>
-
 <body>
-
-<main>
-
-    <div class="mark">
-
-        <svg
-            viewBox="0 0 24 24"
-            aria-hidden="true"
-        >
-
-            <rect
-                x="4"
-                y="5"
-                width="16"
-                height="15"
-                rx="3"
-            />
-
-            <path
-                d="M8 3v4M16 3v4M4 10h16"
-            />
-
-            <path
-                d="M8 14h3M13 14h3M8 17h3"
-            />
-
-        </svg>
-
-    </div>
-
-
-    <span class="eyebrow">
-        zYgY Workspace
-    </span>
-
-
-    <h1>
-        Sin conexión.
-    </h1>
-
-
-    <p>
-        No hay acceso al servidor en este momento.
-        Tus datos no se almacenan offline.
-        Recuperá la conexión a Tailscale o a la red
-        y volvé a intentarlo.
-    </p>
-
-
-    <button
-        type="button"
-        onclick="location.reload()"
-    >
-        Reintentar conexión
-    </button>
-
-</main>
-
+    <main class="layout">
+        <section class="panel" aria-labelledby="offline-title">
+            <img class="brand" src="/assets/img/zygy-logo-definitivo-r49.webp" width="1100" height="370" alt="zYgY Workspace">
+            <div class="status"><span class="dot" aria-hidden="true"></span> Conexión no disponible</div>
+            <h1 id="offline-title">Estamos <span>sin conexión.</span></h1>
+            <p>No podemos acceder al servidor en este momento. Revisá tu conexión a Internet o Tailscale y volvé a intentarlo.</p>
+            <a class="retry" href="">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M20 11a8 8 0 1 0-2.3 5.7M20 5v6h-6"/>
+                </svg>
+                Reintentar conexión
+            </a>
+            <p class="privacy">Por seguridad, esta pantalla no contiene ni almacena datos de tu cuenta.</p>
+        </section>
+        <div class="scene" aria-hidden="true">
+            <img src="/assets/img/r48-saturno-realista.webp" alt="">
+            <div class="scene-caption">zYgY Workspace · Modo sin conexión</div>
+        </div>
+    </main>
 </body>
-
 </html>
