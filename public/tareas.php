@@ -1252,7 +1252,7 @@ $csrf =
     >
 
     <title>
-        Tareas | Agenda Personal
+        Tareas | zYgY
     </title>
 
     <link
@@ -1274,7 +1274,7 @@ $csrf =
 <!-- /ARK3360_R35N_B_AGIL_ICON -->
 <meta
         name="application-name"
-        content="Agenda Personal"
+        content="zYgY Workspace"
     >
 
     <meta
@@ -1294,7 +1294,7 @@ $csrf =
 
     <meta
         name="apple-mobile-web-app-title"
-        content="Agenda Personal"
+        content="zYgY Workspace"
     >
 
     <link rel="stylesheet" href="/assets/css/tareas-legibilidad.css?v=3">
@@ -1363,7 +1363,7 @@ $csrf =
         <a
             class="app-brand r35m-brand"
             href="/"
-            aria-label="Agenda Personal"
+            aria-label="zYgY Workspace"
         >
       <span class="r35m-brand-lockup">
         <img class="r35m-brand-image r35m-brand-light" src="/assets/img/zygy-logo-definitivo-r49.webp?v=1" alt="zYgY Workspace" width="1100" height="370" decoding="async">

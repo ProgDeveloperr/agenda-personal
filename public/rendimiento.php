@@ -463,7 +463,7 @@ $pctOtros =
     >
 
     <title>
-        Rendimiento | Agenda Personal
+        Rendimiento | zYgY
     </title>
 
         <!-- ARK3360_R35J_D_FLATPICKR_BASE_CSS -->
@@ -493,7 +493,7 @@ $pctOtros =
 
     <meta
         name="application-name"
-        content="Agenda Personal"
+        content="zYgY Workspace"
     >
 
     <meta
@@ -513,7 +513,7 @@ $pctOtros =
 
     <meta
         name="apple-mobile-web-app-title"
-        content="Agenda Personal"
+        content="zYgY Workspace"
     >
 <link rel="stylesheet" href="/assets/css/rendimiento-legibilidad.css?v=6">
     <link rel="stylesheet" href="/assets/css/global-shell-legibilidad.css?v=3">

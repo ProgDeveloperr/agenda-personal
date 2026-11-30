@@ -391,7 +391,7 @@ if (
     >
 
     <title>
-        Calendario de Vida | Agenda Personal
+        Calendario de Vida | zYgY
     </title>
 
     <link
@@ -423,7 +423,7 @@ if (
 
     <meta
         name="application-name"
-        content="Agenda Personal"
+        content="zYgY Workspace"
     >
 
     <meta
@@ -443,7 +443,7 @@ if (
 
     <meta
         name="apple-mobile-web-app-title"
-        content="Agenda Personal"
+        content="zYgY Workspace"
     >
 <link rel="stylesheet" href="/assets/css/vida-legibilidad.css?v=7">
     <link rel="stylesheet" href="/assets/css/global-shell-legibilidad.css?v=3">

@@ -700,7 +700,7 @@ if (
     >
 
     <title>
-        Sistema | Agenda Personal
+        Sistema | zYgY
     </title>
 
     <link
@@ -726,7 +726,7 @@ if (
 
     <meta
         name="application-name"
-        content="Agenda Personal"
+        content="zYgY Workspace"
     >
 
     <meta
@@ -746,7 +746,7 @@ if (
 
     <meta
         name="apple-mobile-web-app-title"
-        content="Agenda Personal"
+        content="zYgY Workspace"
     >
 <link rel="stylesheet" href="/assets/css/global-shell-legibilidad.css?v=3">
     <link rel="stylesheet" href="/assets/css/quick-add-mobile.css?v=1">
@@ -806,7 +806,7 @@ if (
         <a
             class="app-brand r35m-brand"
             href="/"
-            aria-label="Agenda Personal"
+            aria-label="zYgY Workspace"
         >
       <span class="r35m-brand-lockup">
         <img class="r35m-brand-image r35m-brand-light" src="/assets/img/zygy-logo-definitivo-r49.webp?v=1" alt="zYgY Workspace" width="1100" height="370" decoding="async">
@@ -897,7 +897,7 @@ if (
             </h1>
 
             <p>
-                Salud de Agenda Personal, automatizaciones,
+                Salud de zYgY Workspace, automatizaciones,
                 backups, almacenamiento y plataforma en un
                 único lugar.
             </p>
@@ -1468,7 +1468,7 @@ if (
                 <div>
 
                     <span>
-                        Agenda Personal
+                        zYgY Workspace
                     </span>
 
                     <strong>

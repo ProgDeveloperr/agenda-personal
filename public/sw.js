@@ -2,7 +2,7 @@
 
 
 const CACHE_VERSION =
-    'agenda-static-v1';
+    'agenda-static-v2';
 
 
 const CORE_ASSETS = [
@@ -27,7 +27,7 @@ self.addEventListener(
                 .then(
                     (cache) =>
                         cache.addAll(
-                            CORE_ASSETS
+                            CORE_ASSETS.map((path) => new Request(path, { cache: 'reload' }))
                         )
                 )
                 .then(
@@ -198,14 +198,28 @@ self.addEventListener(
 
 
         /*
+         * Actualizar el manifiesto sin depender de la caché HTTP.
+         * El manifiesto público precargado permite el fallback offline.
+         */
+        if (url.pathname === '/manifest.webmanifest') {
+            event.respondWith(
+                fetch(request, { cache: 'no-cache' })
+                    .catch(async () => {
+                        const cache = await caches.open(CACHE_VERSION);
+                        return (await cache.match('/manifest.webmanifest')) || Response.error();
+                    })
+            );
+            return;
+        }
+
+
+        /*
          * Sólo recursos estáticos públicos.
          */
         if (
             url.pathname.startsWith(
                 '/assets/'
             )
-            || url.pathname
-                === '/manifest.webmanifest'
             || url.pathname
                 === '/offline.html'
         ) {

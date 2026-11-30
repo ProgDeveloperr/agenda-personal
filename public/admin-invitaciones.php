@@ -208,7 +208,7 @@ $csrf = r9e(csrfToken());
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#0b121b">
-<title>Invitaciones · Agenda Personal</title>
+<title>Invitaciones · zYgY</title>
 <link rel="stylesheet" href="/assets/css/r9-admin-invitaciones.css?v=1">
 </head>
 <body>
@@ -217,7 +217,7 @@ $csrf = r9e(csrfToken());
 
 <header class="admin-top">
   <div>
-    <p class="eyebrow">AGENDA PERSONAL / ADMINISTRACIÓN</p>
+    <p class="eyebrow">zYgY WORKSPACE / ADMINISTRACIÓN</p>
     <h1>Invitaciones</h1>
     <p class="subtext">Autorizá nuevas cuentas sin exponer tus datos.</p>
   </div>
@@ -357,7 +357,7 @@ $csrf = r9e(csrfToken());
 </section>
 
 <footer class="footer">
-  AGENDA PERSONAL / ACCESO PRIVADO
+  zYgY WORKSPACE / ACCESO PRIVADO
 </footer>
 
 </main>

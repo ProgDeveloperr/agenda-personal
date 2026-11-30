@@ -650,7 +650,7 @@ $token =
     >
 
     <title>
-        Materias | Agenda Personal
+        Materias | zYgY
     </title>
 
         <!-- ARK3360_R35J_D_FLATPICKR_BASE_CSS -->
@@ -680,7 +680,7 @@ $token =
 
     <meta
         name="application-name"
-        content="Agenda Personal"
+        content="zYgY Workspace"
     >
 
     <meta
@@ -700,7 +700,7 @@ $token =
 
     <meta
         name="apple-mobile-web-app-title"
-        content="Agenda Personal"
+        content="zYgY Workspace"
     >
 <link rel="stylesheet" href="/assets/css/materias-legibilidad.css?v=4">
     <link rel="stylesheet" href="/assets/css/global-shell-legibilidad.css?v=3">

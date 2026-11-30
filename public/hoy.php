@@ -991,7 +991,7 @@ $saludo =
     >
 
     <title>
-        Hoy | Agenda Personal
+        Hoy | zYgY
     </title>
 
 
@@ -1017,7 +1017,7 @@ $saludo =
 <!-- /ARK3360_R35N_B_AGIL_ICON -->
 <meta
         name="application-name"
-        content="Agenda Personal"
+        content="zYgY Workspace"
     >
 
     <meta
@@ -1037,7 +1037,7 @@ $saludo =
 
     <meta
         name="apple-mobile-web-app-title"
-        content="Agenda Personal"
+        content="zYgY Workspace"
     >
 
     <link rel="stylesheet" href="/assets/css/hoy-legibilidad.css?v=4">

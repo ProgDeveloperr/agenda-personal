@@ -447,8 +447,8 @@ $porcentajeOtros =
     <title>
         <?= $materia
             ? h($materia['nombre'])
-                . ' | Agenda Personal'
-            : 'Materia | Agenda Personal' ?>
+                . ' | zYgY'
+            : 'Materia | zYgY' ?>
     </title>
 
         <!-- ARK3360_R35J_D_FLATPICKR_BASE_CSS -->
@@ -478,7 +478,7 @@ $porcentajeOtros =
 
     <meta
         name="application-name"
-        content="Agenda Personal"
+        content="zYgY Workspace"
     >
 
     <meta
@@ -498,7 +498,7 @@ $porcentajeOtros =
 
     <meta
         name="apple-mobile-web-app-title"
-        content="Agenda Personal"
+        content="zYgY Workspace"
     >
 <link rel="stylesheet" href="/assets/css/materia-workspace-legibilidad.css?v=4">
     <link rel="stylesheet" href="/assets/css/global-shell-legibilidad.css?v=3">

@@ -909,7 +909,7 @@ $token =
     >
 
     <title>
-        Agenda académica | Agenda Personal
+        Agenda académica | zYgY
     </title>
 
     <link
@@ -936,7 +936,7 @@ $token =
 
     <meta
         name="application-name"
-        content="Agenda Personal"
+        content="zYgY Workspace"
     >
 
     <meta
@@ -956,7 +956,7 @@ $token =
 
     <meta
         name="apple-mobile-web-app-title"
-        content="Agenda Personal"
+        content="zYgY Workspace"
     >
 <link rel="stylesheet" href="/assets/css/agenda-legibilidad.css?v=3">
     <link rel="stylesheet" href="/assets/css/global-shell-legibilidad.css?v=3">
