@@ -497,7 +497,7 @@ $phase = is_array($flow)
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#0b121b">
-<title>Configurar segundo factor · Agenda Personal</title>
+<title>Configurar segundo factor · zYgY</title>
 <link rel="stylesheet"
       href="/assets/css/r8-login-premium.css?v=2">
 <link rel="stylesheet"
@@ -509,7 +509,7 @@ $phase = is_array($flow)
 <main class="login-card mfa-setup">
 
 <p class="mfa-kicker">
-AGENDA PERSONAL / SEGURIDAD
+zYgY WORKSPACE / SEGURIDAD
 </p>
 
 <h1>Segundo factor <span>ADMIN.</span></h1>
@@ -558,7 +558,7 @@ con la opción
 
 <p>
 Nombre sugerido:
-<strong>Agenda Personal (ADMIN)</strong>.
+<strong>zYgY (ADMIN)</strong>.
 Tipo: <strong>Basado en tiempo (TOTP)</strong>.
 </p>
 
@@ -679,7 +679,7 @@ de recuperación.
        value="start">
 
 <label for="password">
-Confirmá tu contraseña de Agenda Personal
+Confirmá tu contraseña de zYgY
 </label>
 
 <input id="password"
