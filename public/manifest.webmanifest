@@ -61,5 +61,49 @@
         "productivity",
         "education"
     ],
-    "prefer_related_applications": false
+    "prefer_related_applications": false,
+    "screenshots": [
+        {
+            "src": "/assets/screenshots/zygy-inicio-desktop.png",
+            "sizes": "1669x919",
+            "type": "image/png",
+            "form_factor": "wide",
+            "label": "Inicio de zYgY Workspace en escritorio"
+        },
+        {
+            "src": "/assets/screenshots/zygy-agenda-desktop.png",
+            "sizes": "1669x919",
+            "type": "image/png",
+            "form_factor": "wide",
+            "label": "Agenda académica de zYgY Workspace en escritorio"
+        },
+        {
+            "src": "/assets/screenshots/zygy-semana-desktop.png",
+            "sizes": "1669x919",
+            "type": "image/png",
+            "form_factor": "wide",
+            "label": "Agenda semanal de zYgY Workspace en escritorio"
+        },
+        {
+            "src": "/assets/screenshots/zygy-inicio-mobile.png",
+            "sizes": "780x1688",
+            "type": "image/png",
+            "form_factor": "narrow",
+            "label": "Inicio de zYgY Workspace en móvil"
+        },
+        {
+            "src": "/assets/screenshots/zygy-agenda-mobile.png",
+            "sizes": "780x1688",
+            "type": "image/png",
+            "form_factor": "narrow",
+            "label": "Agenda académica de zYgY Workspace en móvil"
+        },
+        {
+            "src": "/assets/screenshots/zygy-semana-mobile.png",
+            "sizes": "780x1688",
+            "type": "image/png",
+            "form_factor": "narrow",
+            "label": "Agenda semanal de zYgY Workspace en móvil"
+        }
+    ]
 }
