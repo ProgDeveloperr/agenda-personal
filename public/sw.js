@@ -124,11 +124,20 @@ async function staticCacheFirst(
 
 
 async function navigationNetworkFirst(request) {
-    const controller = new AbortController();
-    const signal = AbortSignal.any([request.signal, controller.signal]);
-    const timeout = setTimeout(() => controller.abort(), NAVIGATION_TIMEOUT_MS);
+    let timeout;
 
     try {
+        // Older browsers retain the original network-first navigation.
+        if (typeof AbortController !== 'function'
+            || typeof AbortSignal === 'undefined'
+            || typeof AbortSignal.any !== 'function') {
+            return await fetch(request);
+        }
+
+        const controller = new AbortController();
+        const signal = AbortSignal.any([request.signal, controller.signal]);
+        timeout = setTimeout(() => controller.abort(), NAVIGATION_TIMEOUT_MS);
+
         // Bound the wait for response headers; do not abort a response body
         // that is already being delivered to the browser.
         return await fetch(request, { signal });
@@ -136,7 +145,7 @@ async function navigationNetworkFirst(request) {
         const cache = await caches.open(CACHE_VERSION);
         return (await cache.match('/offline.html')) || Response.error();
     } finally {
-        clearTimeout(timeout);
+        if (timeout !== undefined) clearTimeout(timeout);
     }
 }
 
