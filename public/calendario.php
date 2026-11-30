@@ -292,7 +292,7 @@ $esMesActual =
 
     <title>
         <?= h($tituloMes) ?>
-        | Agenda Personal
+        | zYgY
     </title>
 
         <!-- ARK3360_R35J_C_FLATPICKR_BASE_CSS -->
@@ -322,7 +322,7 @@ $esMesActual =
 
     <meta
         name="application-name"
-        content="Agenda Personal"
+        content="zYgY Workspace"
     >
 
     <meta
@@ -342,7 +342,7 @@ $esMesActual =
 
     <meta
         name="apple-mobile-web-app-title"
-        content="Agenda Personal"
+        content="zYgY Workspace"
     >
 <link rel="stylesheet" href="/assets/css/calendario-legibilidad.css?v=4">
     <link rel="stylesheet" href="/assets/css/global-shell-legibilidad.css?v=3">
