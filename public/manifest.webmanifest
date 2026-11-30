@@ -34,27 +34,62 @@
         {
             "name": "Agenda",
             "short_name": "Agenda",
-            "url": "/agenda.php"
+            "url": "/agenda.php",
+            "icons": [
+                {
+                    "src": "/assets/icons/shortcuts/zygy-agenda-96.png",
+                    "sizes": "96x96",
+                    "type": "image/png"
+                }
+            ]
         },
         {
             "name": "Semana",
             "short_name": "Semana",
-            "url": "/semana.php"
+            "url": "/semana.php",
+            "icons": [
+                {
+                    "src": "/assets/icons/shortcuts/zygy-semana-96.png",
+                    "sizes": "96x96",
+                    "type": "image/png"
+                }
+            ]
         },
         {
             "name": "Vida",
             "short_name": "Vida",
-            "url": "/vida.php"
+            "url": "/vida.php",
+            "icons": [
+                {
+                    "src": "/assets/icons/shortcuts/zygy-vida-96.png",
+                    "sizes": "96x96",
+                    "type": "image/png"
+                }
+            ]
         },
         {
             "name": "Notificaciones",
             "short_name": "Avisos",
-            "url": "/notificaciones.php"
+            "url": "/notificaciones.php",
+            "icons": [
+                {
+                    "src": "/assets/icons/shortcuts/zygy-notificaciones-96.png",
+                    "sizes": "96x96",
+                    "type": "image/png"
+                }
+            ]
         },
         {
             "name": "Sistema",
             "short_name": "Sistema",
-            "url": "/sistema.php"
+            "url": "/sistema.php",
+            "icons": [
+                {
+                    "src": "/assets/icons/shortcuts/zygy-sistema-96.png",
+                    "sizes": "96x96",
+                    "type": "image/png"
+                }
+            ]
         }
     ],
     "categories": [

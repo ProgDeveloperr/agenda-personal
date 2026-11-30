@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96" viewBox="0 0 96 96" role="img" aria-label="semana">
+<defs>
+ <linearGradient id="semana-bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#6a7dff"/><stop offset="1" stop-color="#2b2c9c"/></linearGradient>
+ <radialGradient id="semana-hl" cx=".3" cy="0" r=".9"><stop offset="0" stop-color="#fff" stop-opacity=".38"/><stop offset=".55" stop-color="#fff" stop-opacity="0"/></radialGradient>
+ <radialGradient id="semana-gl" cx=".5" cy="1.05" r=".7"><stop offset="0" stop-color="#7dd3fc" stop-opacity=".35"/><stop offset="1" stop-color="#7dd3fc" stop-opacity="0"/></radialGradient>
+ <linearGradient id="semana-bd" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".45"/><stop offset=".5" stop-color="#fff" stop-opacity=".08"/><stop offset="1" stop-color="#fff" stop-opacity=".18"/></linearGradient>
+ <filter id="semana-sh" x="-30%" y="-30%" width="160%" height="160%"><feDropShadow dx="0" dy="2.2" stdDeviation="2.2" flood-color="#0b0630" flood-opacity=".45"/></filter>
+ <filter id="semana-blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="1.4"/></filter>
+</defs>
+<rect width="96" height="96" rx="26" fill="url(#semana-bg)"/>
+<rect width="96" height="96" rx="26" fill="url(#semana-gl)"/>
+<rect width="96" height="96" rx="26" fill="url(#semana-hl)"/>
+<rect x=".75" y=".75" width="94.5" height="94.5" rx="25.25" fill="none" stroke="url(#semana-bd)" stroke-width="1.5"/>
+<g transform="translate(22 22) scale(2.1667)" fill="none" stroke="#fff" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" filter="url(#semana-sh)">
+<path d="M3.5 8.5a3.5 3.5 0 0 1 3.5-3.5h10a3.5 3.5 0 0 1 3.5 3.5V10h-17z" fill="#ffffff" fill-opacity=".2" stroke="none"/>
+<rect x="3.5" y="5" width="17" height="15.5" rx="3.5"/><path d="M8 3v4M16 3v4"/>
+<circle cx="6.20" cy="15.2" r=".78" fill="#ffffff" fill-opacity=".62" stroke="none"/><circle cx="8.13" cy="15.2" r=".78" fill="#ffffff" fill-opacity=".62" stroke="none"/><circle cx="10.06" cy="15.2" r=".78" fill="#ffffff" fill-opacity=".62" stroke="none"/><circle cx="11.99" cy="15.2" r=".78" fill="#ffffff" fill-opacity=".62" stroke="none"/><circle cx="15.85" cy="15.2" r=".78" fill="#ffffff" fill-opacity=".62" stroke="none"/><circle cx="17.78" cy="15.2" r=".78" fill="#ffffff" fill-opacity=".62" stroke="none"/><rect x="12.55" y="12.4" width="2.75" height="5.6" rx="1.375" fill="#7dd3fc" stroke="none"/>
+<circle cx="13.92" cy="15.2" r=".7" fill="#2b2c9c" stroke="none"/>
+</g>
+</svg>
