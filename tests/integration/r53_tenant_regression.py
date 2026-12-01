@@ -21,8 +21,8 @@ AUTH = INTEGRATION / 'https_auth_probe.php'
 RECURRENCE = INTEGRATION / 'r45_recurrence_regression.php'
 
 RUNNER_SHA = (
-    '5ae09fd0486b0b9aba35e55499fb486a3'
-    'b84c562dd92a10b491763335e381254'
+    'cda20baf973dc568cc4e83b0659f39f2'
+    'e9317ae82ce7471136afd8c7ad02ff49'
 )
 
 SUITES = (

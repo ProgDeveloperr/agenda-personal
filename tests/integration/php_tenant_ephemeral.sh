@@ -49,6 +49,7 @@ for file in \
     database/migrations/012_finalizar_registro_v11.sql \
     database/migrations/013_admin_mfa_storage.sql \
     database/migrations/014_r36j2_notificaciones_exclusiones.sql \
+    database/migrations/015_auth_version.sql \
     tests/fixtures/r39_v11_synthetic.sql \
     tests/integration/php_tenant_repository.php
 do
@@ -224,6 +225,11 @@ VERSION="$(sudo -n docker exec "$CID" \
 
 echo "V11_SCHEMA=PASS"
 echo "SYNTHETIC_FIXTURE=PASS"
+echo
+echo "[AUTH VERSION MIGRATION]"
+dbsql "$DB" < database/migrations/015_auth_version.sql || fail "AUTH_VERSION_MIGRATION_FAILED"
+echo "AUTH_VERSION_MIGRATION=PASS"
+
 
 echo
 echo "[CREATE ISOLATED TEST ACCOUNT]"
@@ -256,7 +262,7 @@ sudo -n docker run \
     --workdir /work \
     --entrypoint sh \
     "$PHP_IMAGE" \
-    -ec 'php tests/integration/php_tenant_repository.php && php tests/integration/php_tareas_repository.php' \
+    -ec 'php tests/integration/php_tenant_repository.php && php tests/integration/php_tareas_repository.php && php tests/integration/r53_auth_version_persistence.php' \
     || fail "PHP_REPOSITORY_TESTS_FAILED"
 
 echo

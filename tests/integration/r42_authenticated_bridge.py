@@ -14,7 +14,7 @@ EXPECTED_ROOT = Path("/home/joaquin/repos/agenda-personal")
 RUNNER = ROOT / "tests/integration/php_tenant_ephemeral.sh"
 
 EXPECTED_SHA = (
-    "5ae09fd0486b0b9aba35e55499fb486a3b84c562dd92a10b491763335e381254"
+    "cda20baf973dc568cc4e83b0659f39f2e9317ae82ce7471136afd8c7ad02ff49"
 )
 
 def fail(reason):
