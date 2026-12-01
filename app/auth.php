@@ -80,9 +80,18 @@ function agendaPrincipalAutenticado(): ?array
     $issued = $_SESSION['auth_issued_at'] ?? null;
     $seen = $_SESSION['auth_last_seen'] ?? null;
     $fingerprint = $_SESSION['auth_password_fingerprint'] ?? null;
+    $version = $_SESSION['auth_version'] ?? null;
 
     if (!is_int($id) || $id <= 0 || !is_int($issued)
         || !is_int($seen) || !is_string($fingerprint)) {
+        return null;
+    }
+
+    if (
+        !is_string($version)
+        || preg_match('/\\A[1-9][0-9]*\\z/D', $version) !== 1
+    ) {
+        agendaCerrarSesionAutenticada();
         return null;
     }
 
@@ -96,7 +105,7 @@ function agendaPrincipalAutenticado(): ?array
     }
 
     $stmt = db()->prepare(
-        'SELECT id, username, nombre, rol, activo, password_hash '
+        'SELECT id, username, nombre, rol, activo, password_hash, auth_version '
         . 'FROM usuarios WHERE id = :id LIMIT 1'
     );
 
@@ -104,6 +113,7 @@ function agendaPrincipalAutenticado(): ?array
     $u = $stmt->fetch(PDO::FETCH_ASSOC);
 
     if (!is_array($u) || (int) ($u['activo'] ?? 0) !== 1
+        || $version !== (string) $u['auth_version']
         || !hash_equals(
             $fingerprint,
             hash('sha256', (string) ($u['password_hash'] ?? ''))
@@ -205,7 +215,7 @@ function agendaIntentarLogin(string $username, string $password): bool
     }
 
     $stmt = db()->prepare(
-        'SELECT id, username, nombre, rol, activo, password_hash '
+        'SELECT id, username, nombre, rol, activo, password_hash, auth_version '
         . 'FROM usuarios WHERE username = :username LIMIT 1'
     );
 
@@ -237,6 +247,7 @@ function agendaIntentarLogin(string $username, string $password): bool
 
     $_SESSION = [
         'auth_user_id' => (int) $u['id'],
+        'auth_version' => (string) $u['auth_version'],
         'auth_issued_at' => time(),
         'auth_last_seen' => time(),
         'auth_password_fingerprint' => hash(

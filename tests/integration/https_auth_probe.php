@@ -551,8 +551,12 @@ $deniedAdmin = requestR39(
 );
 
 checkR39(
-    $deniedAdmin['status'] === 403,
-    'DOWNGRADED_ADMIN_ACCESS_DENIED_403'
+    $deniedAdmin['status'] === 303
+    && stripos(
+        $deniedAdmin['headers'],
+        'Location: /login.php'
+    ) !== false,
+    'DOWNGRADED_ADMIN_SESSION_REVOKED_303'
 );
 
 $restoreAdmin = $db->prepare(
@@ -575,9 +579,37 @@ $restoredAdmin = requestR39(
 );
 
 checkR39(
-    $restoredAdmin['status'] === 200,
-    'RESTORED_ADMIN_ACCESS_ALLOWED_200'
+    $restoredAdmin['status'] === 303
+    && stripos(
+        $restoredAdmin['headers'],
+        'Location: /login.php'
+    ) !== false,
+    'RESTORED_ROLE_DOES_NOT_RESTORE_OLD_SESSION'
 );
+
+// Establish a fresh session before testing password rotation.
+$roleLoginForm = requestR39($admin, '/login.php');
+$roleLoginToken = csrfR39($roleLoginForm['body']);
+
+if (
+    $roleLoginForm['status'] !== 200
+    || $roleLoginToken === null
+) {
+    throw new RuntimeException('Role reauthentication form unavailable.');
+}
+
+$roleLogin = requestR39($admin, '/login.php', [
+    'username' => $accounts['admin']['username'],
+    'password' => $accounts['admin']['password'],
+    'csrf_token' => $roleLoginToken,
+]);
+
+if (
+    $roleLogin['status'] !== 303
+    || requestR39($admin, '/sistema.php')['status'] !== 200
+) {
+    throw new RuntimeException('Role reauthentication failed.');
+}
 
 $newPassword = bin2hex(random_bytes(24));
 
