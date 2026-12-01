@@ -40,21 +40,28 @@
 
   // Fuerza de la contraseña
   const passwordBytes = v => new TextEncoder().encode(v).length;
-  const labels = ['Usá 12 caracteres o más', 'Débil', 'Aceptable', 'Buena', 'Excelente'];
+  const passwordLength = v => Array.from(v).length;
+  const passwordValid = v => passwordLength(v) >= 15 && passwordLength(v) <= 128 && passwordBytes(v) <= 512 && !/[\u0000\r\n]/.test(v);
+  const labels = ['Usá 15 caracteres o más', 'Débil', 'Aceptable', 'Buena', 'Excelente'];
   function strength(v) {
-    if (passwordBytes(v) < 12) return v.length ? 1 : 0;
+    if (!passwordValid(v)) return v.length ? 1 : 0;
     let s = 1;
     if (/[a-z]/.test(v) && /[A-Z]/.test(v)) s++;
     if (/\d/.test(v)) s++;
     if (/[^A-Za-z0-9]/.test(v)) s++;
-    if (v.length >= 16 && s < 4) s++;
+    if (passwordLength(v) >= 16 && s < 4) s++;
     return Math.min(s, 4);
   }
   function updatePass() {
     const lv = strength(pass.value);
     meter.dataset.level = lv;
-    meterLabel.textContent = pass.value && passwordBytes(pass.value) < 12 ? `Faltan ${12 - passwordBytes(pass.value)} bytes` : labels[lv];
-    if (pass.value) mark(pass, passwordBytes(pass.value) >= 12 && passwordBytes(pass.value) <= 128); else mark(pass, null);
+    const length = passwordLength(pass.value);
+    meterLabel.textContent = pass.value && length < 15
+      ? `Faltan ${15 - length} caracteres`
+      : !passwordValid(pass.value) && pass.value
+        ? 'Usá entre 15 y 128 caracteres válidos'
+        : labels[lv];
+    if (pass.value) mark(pass, passwordValid(pass.value)); else mark(pass, null);
     updateMatch();
   }
   function updateMatch() {
@@ -87,7 +94,7 @@
     const errs = [];
     if (!name.value.trim()) errs.push([name, 'Ingresá tu nombre.']);
     if (!userOk()) errs.push([user, 'Elegí un usuario válido.']);
-    if (passwordBytes(pass.value) < 12 || passwordBytes(pass.value) > 128) errs.push([pass, 'La contraseña debe tener entre 12 y 128 bytes.']);
+    if (!passwordValid(pass.value)) errs.push([pass, 'La contraseña debe tener entre 15 y 128 caracteres válidos.']);
     else if (pass2.value !== pass.value) errs.push([pass2, 'Las contraseñas no coinciden.']);
     if (!/^[A-Fa-f0-9]{64}$/.test(code.value)) errs.push([code, 'El código de invitación debe tener 64 caracteres hexadecimales.']);
     if (errs.length) {

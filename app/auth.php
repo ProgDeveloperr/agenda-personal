@@ -2,9 +2,11 @@
 declare(strict_types=1);
 require_once __DIR__ . '/database.php';
 require_once __DIR__ . '/mfa_auth.php';
+require_once __DIR__ . '/password_service.php';
 
 const AGENDA_AUTH_IDLE_SECONDS = 1800;
 const AGENDA_AUTH_ABSOLUTE_SECONDS = 43200;
+const AGENDA_AUTH_SESSION_RETENTION_SECONDS = 3600;
 
 function agendaIniciarSesionSegura(): void
 {
@@ -13,6 +15,20 @@ function agendaIniciarSesionSegura(): void
     }
     if (headers_sent()) {
         throw new RuntimeException('No se puede iniciar una sesión segura.');
+    }
+
+    ini_set(
+        'session.gc_maxlifetime',
+        (string) AGENDA_AUTH_SESSION_RETENTION_SECONDS
+    );
+
+    if (
+        (int) ini_get('session.gc_maxlifetime')
+        !== AGENDA_AUTH_SESSION_RETENTION_SECONDS
+    ) {
+        throw new RuntimeException(
+            'No se pudo configurar la retención de sesión.'
+        );
     }
 
     ini_set('session.use_strict_mode', '1');
@@ -198,7 +214,7 @@ function agendaIntentarLogin(string $username, string $password): bool
 
     $dummy = '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2uheWG/igi';
 
-    $ok = password_verify(
+    $ok = agendaPasswordVerify(
         $password,
         is_array($u) ? (string) $u['password_hash'] : $dummy
     );

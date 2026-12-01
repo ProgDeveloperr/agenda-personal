@@ -1,6 +1,8 @@
 <?php
 declare(strict_types=1);
 
+require_once __DIR__ . '/password_service.php';
+
 function registroValidarDatos(
     string $nombre,
     string $usuario,
@@ -21,9 +23,7 @@ function registroValidarDatos(
         throw new DomainException('Usuario no valido.');
     }
 
-    if (strlen($clave) < 12 || strlen($clave) > 128) {
-        throw new DomainException('La contraseña debe tener entre 12 y 128 bytes.');
-    }
+    agendaPasswordValidateNew($clave);
 
     if (!hash_equals($clave, $confirmacion)) {
         throw new DomainException('Las contraseñas no coinciden.');
@@ -53,7 +53,7 @@ function registroCrearCuentaInvitada(
         $nombre, $usuario, $clave, $confirmacion, $invitacion
     );
 
-    // No calcular bcrypt antes de validar la invitacion.
+    // No generar el hash antes de validar la invitacion.
     $pdo->beginTransaction();
 
     try {
@@ -73,7 +73,7 @@ function registroCrearCuentaInvitada(
             throw new DomainException('Invitacion no valida o vencida.');
         }
 
-        $hash = password_hash($datos['password'], PASSWORD_DEFAULT);
+        $hash = agendaPasswordHashNew($datos['password']);
 
         if (!is_string($hash)) {
             throw new RuntimeException('Error al procesar la contraseña.');

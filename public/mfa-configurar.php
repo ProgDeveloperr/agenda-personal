@@ -208,7 +208,7 @@ if ($method === 'POST') {
         } elseif (
             !is_string($password)
             || strlen($password) > 4096
-            || !password_verify(
+            || !agendaPasswordVerify(
                 $password,
                 (string) mfaSetupUserRow(
                     $pdo,
@@ -334,7 +334,7 @@ if ($method === 'POST') {
                     true
                 );
 
-                if (!password_verify(
+                if (!agendaPasswordVerify(
                     $password,
                     (string) $admin['password_hash']
                 )) {
