@@ -277,6 +277,19 @@ if [[ "$MODE" == "--integration" ]]; then
         fail "R53_COMPLEMENTARY_REGRESSION_FAILED"
     fi
 
+
+    echo
+    echo "[3D] R53 SECURITY AND RECOVERY REGRESSION"
+
+    R53_SECURITY="$ROOT/tests/integration/r53_security_recovery_regression.py"
+
+    [[ -f "$R53_SECURITY" && ! -L "$R53_SECURITY" ]] ||
+        fail "R53_SECURITY_HELPER_INVALID"
+
+    if ! python3 -u -B "$R53_SECURITY"; then
+        fail "R53_SECURITY_RECOVERY_REGRESSION_FAILED"
+    fi
+
     echo "INTEGRATION_SUITE=PASS"
 
 else
