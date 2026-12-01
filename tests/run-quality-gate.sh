@@ -265,6 +265,18 @@ if [[ "$MODE" == "--integration" ]]; then
         fail "INTEGRATION_BRANCH_NOT_SUPPORTED"
     fi
 
+    echo
+    echo "[3C] R53 COMPLEMENTARY TENANT REGRESSION"
+
+    R53_HELPER="$ROOT/tests/integration/r53_tenant_regression.py"
+
+    [[ -f "$R53_HELPER" && ! -L "$R53_HELPER" ]] ||
+        fail "R53_HELPER_INVALID"
+
+    if ! python3 -u -B "$R53_HELPER"; then
+        fail "R53_COMPLEMENTARY_REGRESSION_FAILED"
+    fi
+
     echo "INTEGRATION_SUITE=PASS"
 
 else
