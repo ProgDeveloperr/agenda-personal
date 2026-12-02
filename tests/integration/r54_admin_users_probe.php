@@ -908,7 +908,7 @@ checkR39(
     $visual['status'] === 200
     && str_contains(
         $visual['body'],
-        '/assets/css/r54-admin-users.css?v=1'
+        '/assets/css/r54-admin-users.css?v='
     )
     && str_contains(
         $visual['body'],
@@ -934,13 +934,19 @@ $stylesheet = requestR39(
     '/assets/css/r54-admin-users.css'
 );
 
+$r54StylesheetPath = '/var/www/public/assets/css/r54-admin-users.css';
+$r54StylesheetBytes = file_get_contents($r54StylesheetPath);
+$r54StylesheetDigest = is_string($r54StylesheetBytes) ? hash('sha256', $r54StylesheetBytes) : '';
+$r54StylesheetUrl = '/assets/css/r54-admin-users.css?v=' . $r54StylesheetDigest;
+$r54StylesheetPage = requestR39($fresh, $route);
+$r54StylesheetResponse = requestR39($fresh, $r54StylesheetUrl);
 checkR39(
-    $stylesheet['status'] === 200
-    && str_contains($stylesheet['body'], '--zygy-violet')
-    && str_contains(
-        $stylesheet['body'],
-        'prefers-color-scheme: light'
-    ),
+    is_string($r54StylesheetBytes) && $r54StylesheetBytes !== ''
+    && $r54StylesheetPage['status'] === 200
+    && str_contains($r54StylesheetPage['body'], 'href="' . $r54StylesheetUrl . '"')
+    && $r54StylesheetResponse['status'] === 200
+    && stripos($r54StylesheetResponse['headers'], 'Content-Type: text/css') !== false
+    && $r54StylesheetResponse['body'] === $r54StylesheetBytes,
     'PREMIUM_STYLESHEET_AVAILABLE'
 );
 
@@ -958,7 +964,14 @@ checkR39(
     && !str_contains($htmlDesigner, 'PREVIEW_DISABLED')
     && !str_contains($htmlDesigner, 'form inert')
     && preg_match('/<[^>]+\sstyle\s*=/i', $htmlDesigner) === 0
-    && preg_match('/<script\b/i', $htmlDesigner) === 0
+    && preg_match_all('/<script\b/i', $htmlDesigner) === 2
+    && str_contains($htmlDesigner, '<script src="/assets/js/theme-bootstrap.js?v=5b56c5cc8a12a91a068034df8f330da514aa9b6fb46c6e1552f10f18ee0b3ea3" integrity="sha256-W1bFzIoSqRoGgDTfjzMNpRSqm2+0bG4VUvEPGO4LPqM="></script>')
+    && str_contains($htmlDesigner, '<script src="/assets/js/theme-switcher.js?v=44bdd90b911d331fe184c029e8a099bf25b8e4e4a295029dae24538df6d0febd" integrity="sha256-RL3ZC5EdMx/hhMAp6KCZvyW45OSilQKdriRTjfbQ/r0=" defer></script>')
+    && str_contains($htmlDesigner, 'data-theme="light"')
+    && str_contains($htmlDesigner, 'class="app-header-status"')
+    && stripos($designer['headers'], "script-src 'sha256-W1bFzIoSqRoGgDTfjzMNpRSqm2+0bG4VUvEPGO4LPqM=' 'sha256-RL3ZC5EdMx/hhMAp6KCZvyW45OSilQKdriRTjfbQ/r0='; script-src-attr 'none';") !== false
+    && stripos($designer['headers'], 'unsafe-eval') === false
+    && str_contains($htmlDesigner, 'href="/assets/css/r54-admin-users.css?v=' . hash_file('sha256', '/var/www/public/assets/css/r54-admin-users.css') . '"')
     && stripos($designer['headers'], "style-src 'self'") !== false
     && stripos($designer['headers'], "img-src 'self'") !== false
     && stripos($designer['headers'], 'unsafe-inline') === false,

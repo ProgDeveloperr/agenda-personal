@@ -21,7 +21,7 @@ header('X-Content-Type-Options: nosniff');
 header('X-Frame-Options: DENY');
 header('Referrer-Policy: no-referrer');
 header(
-    "Content-Security-Policy: default-src 'none'; "
+    "Content-Security-Policy: default-src 'none'; script-src 'sha256-W1bFzIoSqRoGgDTfjzMNpRSqm2+0bG4VUvEPGO4LPqM=' 'sha256-RL3ZC5EdMx/hhMAp6KCZvyW45OSilQKdriRTjfbQ/r0='; script-src-attr 'none'; "
     . "style-src 'self'; img-src 'self'; form-action 'self'; "
     . "base-uri 'none'; frame-ancestors 'none'"
 );
@@ -168,13 +168,15 @@ function r54Page(array $data, int $page): string {
 }
 ?>
 <!doctype html>
-<html lang="es">
+<html lang="es" data-theme="light">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#070922">
 <title>Usuarios · zYgY</title>
-<link rel="stylesheet" href="/assets/css/r54-admin-users.css?v=1">
+<script src="/assets/js/theme-bootstrap.js?v=5b56c5cc8a12a91a068034df8f330da514aa9b6fb46c6e1552f10f18ee0b3ea3" integrity="sha256-W1bFzIoSqRoGgDTfjzMNpRSqm2+0bG4VUvEPGO4LPqM="></script>
+<link rel="stylesheet" href="/assets/css/r54-admin-users.css?v=<?= hash_file('sha256', __DIR__ . '/assets/css/r54-admin-users.css') ?>">
+<script src="/assets/js/theme-switcher.js?v=44bdd90b911d331fe184c029e8a099bf25b8e4e4a295029dae24538df6d0febd" integrity="sha256-RL3ZC5EdMx/hhMAp6KCZvyW45OSilQKdriRTjfbQ/r0=" defer></script>
 </head>
 <body>
 <svg width="0" height="0" class="icon-sprite" aria-hidden="true" focusable="false">
@@ -201,7 +203,10 @@ function r54Page(array $data, int $page): string {
       <img src="/assets/img/zygy-logo-definitivo-r49.webp?v=1" alt="zYgY WORKSPACE" width="1100" height="370">
     </a>
     <div class="crumbs" aria-hidden="true">Workspace <svg class="i " aria-hidden="true"><use href="#i-chev"/></svg> <b>Administración</b> <svg class="i " aria-hidden="true"><use href="#i-chev"/></svg> Usuarios</div>
-    <a class="btn back" href="/"><svg class="i " aria-hidden="true"><use href="#i-arrow-l"/></svg><span class="t-long">Volver al dashboard</span><span class="t-short">Dashboard</span></a>
+    <div class="r54-topbar-actions">
+      <div class="app-header-status"></div>
+      <a class="btn back" href="/" aria-label="Volver al dashboard"><svg class="i " aria-hidden="true"><use href="#i-arrow-l"/></svg><span class="t-long">Volver al dashboard</span><span class="t-short">Dashboard</span></a>
+    </div>
   </div>
 </header>
 <main class="shell">
