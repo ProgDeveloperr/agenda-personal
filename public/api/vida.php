@@ -377,6 +377,7 @@ try {
 
 
 } catch (Throwable $e) {
+    error_log('zYgY vida-api: ' . get_class($e));
 
     responderVida(
         [

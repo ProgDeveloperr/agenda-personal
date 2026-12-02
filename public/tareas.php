@@ -936,7 +936,7 @@ if ($accion === 'crear') {
 
         error_log(
             'Agenda tareas: '
-            . $e->getMessage()
+            . get_class($e)
         );
 
 

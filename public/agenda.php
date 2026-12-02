@@ -661,11 +661,21 @@ if ($accion === 'crear') {
         );
 
     } catch (Throwable $e) {
+        $mensaje = $e->getMessage();
 
-        guardarMensaje(
-            'error',
-            $e->getMessage()
-        );
+        if (!in_array($mensaje, [
+            'Confirmación de eliminación inválida.',
+            'Identificador inválido.',
+            'El evento no existe.',
+            'El evento no existe o no te pertenece.',
+            'La materia indicada no pertenece al usuario actual.',
+            'Acción no reconocida.',
+        ], true)) {
+            error_log('zYgY agenda: ' . get_class($e));
+            $mensaje = 'No se pudo completar la operación.';
+        }
+
+        guardarMensaje('error', $mensaje);
 
         redirigirAgenda();
     }

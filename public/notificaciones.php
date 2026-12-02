@@ -222,7 +222,7 @@ if (
                     http_response_code(422);
                     $error = $e->getMessage();
                 } catch (Throwable $e) {
-                    error_log('R36J2 DELETE: ' . $e->getMessage());
+                    error_log('R36J2 DELETE: ' . get_class($e));
                     http_response_code(500);
                     $error = 'No se pudo eliminar la notificación.';
                 }
@@ -241,7 +241,7 @@ if (
                     http_response_code(422);
                     $error = $e->getMessage();
                 } catch (Throwable $e) {
-                    error_log('R36J2 CLEANUP: ' . $e->getMessage());
+                    error_log('R36J2 CLEANUP: ' . get_class($e));
                     http_response_code(500);
                     $error = 'No se pudo limpiar el historial.';
                 }

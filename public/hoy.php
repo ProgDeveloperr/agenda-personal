@@ -614,7 +614,7 @@ if (
 
         error_log(
             'Agenda Hoy: '
-            . $e->getMessage()
+            . get_class($e)
         );
 
 
