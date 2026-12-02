@@ -166,6 +166,7 @@ try {
 
 
 } catch (Throwable $e) {
+    error_log('zYgY quick-add: ' . get_class($e));
 
     quickAddResponder(
         [

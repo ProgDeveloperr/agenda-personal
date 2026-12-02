@@ -820,6 +820,7 @@ try {
 
 
 } catch (Throwable $e) {
+    error_log('zYgY search: ' . get_class($e));
 
     responder(
         [

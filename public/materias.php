@@ -500,6 +500,8 @@ if ($accion === 'crear') {
 
         } else {
 
+            error_log('zYgY materias SQL: ' . get_class($e));
+
             guardarMensaje(
                 'error',
                 'No se pudo guardar la materia.'
@@ -510,11 +512,20 @@ if ($accion === 'crear') {
         redirigirMaterias();
 
     } catch (Throwable $e) {
+        $mensaje = $e->getMessage();
 
-        guardarMensaje(
-            'error',
-            $e->getMessage()
-        );
+        if (!in_array($mensaje, [
+            'Confirmación de eliminación inválida.',
+            'Identificador inválido.',
+            'La materia no existe.',
+            'Solicitud inválida.',
+            'Acción no reconocida.',
+        ], true)) {
+            error_log('zYgY materias: ' . get_class($e));
+            $mensaje = 'No se pudo completar la operación.';
+        }
+
+        guardarMensaje('error', $mensaje);
 
         redirigirMaterias();
     }
