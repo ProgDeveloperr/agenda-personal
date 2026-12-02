@@ -290,6 +290,18 @@ if [[ "$MODE" == "--integration" ]]; then
         fail "R53_SECURITY_RECOVERY_REGRESSION_FAILED"
     fi
 
+    echo
+    echo "[3E] R54 ADMINISTRATIVE REGRESSION"
+
+    R54_HELPER="$ROOT/tests/integration/r54_admin_users_ephemeral.py"
+
+    [[ -f "$R54_HELPER" && ! -L "$R54_HELPER" ]] || \
+        fail "R54_ADMIN_HELPER_INVALID"
+
+    if ! python3 -u -B "$R54_HELPER"; then
+        fail "R54_ADMIN_REGRESSION_FAILED"
+    fi
+
     echo "INTEGRATION_SUITE=PASS"
 
 else
