@@ -2,9 +2,11 @@
 declare(strict_types=1);
 require_once __DIR__ . '/database.php';
 require_once __DIR__ . '/mfa_auth.php';
+require_once __DIR__ . '/password_service.php';
 
 const AGENDA_AUTH_IDLE_SECONDS = 1800;
 const AGENDA_AUTH_ABSOLUTE_SECONDS = 43200;
+const AGENDA_AUTH_SESSION_RETENTION_SECONDS = 3600;
 
 function agendaIniciarSesionSegura(): void
 {
@@ -13,6 +15,20 @@ function agendaIniciarSesionSegura(): void
     }
     if (headers_sent()) {
         throw new RuntimeException('No se puede iniciar una sesión segura.');
+    }
+
+    ini_set(
+        'session.gc_maxlifetime',
+        (string) AGENDA_AUTH_SESSION_RETENTION_SECONDS
+    );
+
+    if (
+        (int) ini_get('session.gc_maxlifetime')
+        !== AGENDA_AUTH_SESSION_RETENTION_SECONDS
+    ) {
+        throw new RuntimeException(
+            'No se pudo configurar la retención de sesión.'
+        );
     }
 
     ini_set('session.use_strict_mode', '1');
@@ -64,9 +80,18 @@ function agendaPrincipalAutenticado(): ?array
     $issued = $_SESSION['auth_issued_at'] ?? null;
     $seen = $_SESSION['auth_last_seen'] ?? null;
     $fingerprint = $_SESSION['auth_password_fingerprint'] ?? null;
+    $version = $_SESSION['auth_version'] ?? null;
 
     if (!is_int($id) || $id <= 0 || !is_int($issued)
         || !is_int($seen) || !is_string($fingerprint)) {
+        return null;
+    }
+
+    if (
+        !is_string($version)
+        || preg_match('/\\A[1-9][0-9]*\\z/D', $version) !== 1
+    ) {
+        agendaCerrarSesionAutenticada();
         return null;
     }
 
@@ -80,7 +105,7 @@ function agendaPrincipalAutenticado(): ?array
     }
 
     $stmt = db()->prepare(
-        'SELECT id, username, nombre, rol, activo, password_hash '
+        'SELECT id, username, nombre, rol, activo, password_hash, auth_version '
         . 'FROM usuarios WHERE id = :id LIMIT 1'
     );
 
@@ -88,6 +113,7 @@ function agendaPrincipalAutenticado(): ?array
     $u = $stmt->fetch(PDO::FETCH_ASSOC);
 
     if (!is_array($u) || (int) ($u['activo'] ?? 0) !== 1
+        || $version !== (string) $u['auth_version']
         || !hash_equals(
             $fingerprint,
             hash('sha256', (string) ($u['password_hash'] ?? ''))
@@ -189,7 +215,7 @@ function agendaIntentarLogin(string $username, string $password): bool
     }
 
     $stmt = db()->prepare(
-        'SELECT id, username, nombre, rol, activo, password_hash '
+        'SELECT id, username, nombre, rol, activo, password_hash, auth_version '
         . 'FROM usuarios WHERE username = :username LIMIT 1'
     );
 
@@ -198,7 +224,7 @@ function agendaIntentarLogin(string $username, string $password): bool
 
     $dummy = '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2uheWG/igi';
 
-    $ok = password_verify(
+    $ok = agendaPasswordVerify(
         $password,
         is_array($u) ? (string) $u['password_hash'] : $dummy
     );
@@ -221,6 +247,7 @@ function agendaIntentarLogin(string $username, string $password): bool
 
     $_SESSION = [
         'auth_user_id' => (int) $u['id'],
+        'auth_version' => (string) $u['auth_version'],
         'auth_issued_at' => time(),
         'auth_last_seen' => time(),
         'auth_password_fingerprint' => hash(

@@ -69,6 +69,7 @@ if (($user['rol'] ?? '') !== 'ADMIN') {
 }
 
 $uid = (int) $user['id'];
+$authVersion = $_SESSION['auth_version'];
 $pdo = db();
 
 function mfaSetupUserRow(
@@ -77,7 +78,7 @@ function mfaSetupUserRow(
     bool $lock = false
 ): array {
     $sql =
-        'SELECT id, password_hash, rol, activo '
+        'SELECT id, password_hash, rol, activo, auth_version '
         . 'FROM usuarios WHERE id=:id'
         . ($lock ? ' FOR UPDATE' : '');
 
@@ -128,6 +129,7 @@ $flow = $_SESSION['agenda_mfa_setup'] ?? null;
 if (
     !is_array($flow)
     || ($flow['uid'] ?? null) !== $uid
+    || ($flow['auth_version'] ?? null) !== $authVersion
     || !is_int($flow['started'] ?? null)
     || time() - $flow['started'] > 600
     || $flow['started'] > time()
@@ -208,7 +210,7 @@ if ($method === 'POST') {
         } elseif (
             !is_string($password)
             || strlen($password) > 4096
-            || !password_verify(
+            || !agendaPasswordVerify(
                 $password,
                 (string) mfaSetupUserRow(
                     $pdo,
@@ -231,6 +233,7 @@ if ($method === 'POST') {
 
             $flow = [
                 'uid' => $uid,
+                'auth_version' => $authVersion,
                 'started' => time(),
                 'phase' => 'verify',
                 'secret' => agendaTotpBase32Encode(
@@ -334,7 +337,20 @@ if ($method === 'POST') {
                     true
                 );
 
-                if (!password_verify(
+                if (
+                    (string) $admin['auth_version']
+                        !== $authVersion
+                    || ($flow['auth_version'] ?? null)
+                        !== $authVersion
+                ) {
+                    unset($_SESSION['agenda_mfa_setup']);
+
+                    throw new RuntimeException(
+                        'La preparación MFA perdió vigencia.'
+                    );
+                }
+
+                if (!agendaPasswordVerify(
                     $password,
                     (string) $admin['password_hash']
                 )) {
@@ -421,6 +437,36 @@ if ($method === 'POST') {
                         ]);
                     }
 
+                    $revoke = $pdo->prepare(
+                        'UPDATE usuarios '
+                        . 'SET auth_version=auth_version+1 '
+                        . 'WHERE id=:id AND auth_version=:version'
+                    );
+
+                    $revoke->execute([
+                        ':id' => $uid,
+                        ':version' => $authVersion,
+                    ]);
+
+                    if ($revoke->rowCount() !== 1) {
+                        throw new RuntimeException(
+                            'No se pudo revocar las sesiones anteriores.'
+                        );
+                    }
+
+                    $updatedAdmin = mfaSetupUserRow(
+                        $pdo, $uid, true
+                    );
+
+                    $newVersion =
+                        (string) $updatedAdmin['auth_version'];
+
+                    if ($newVersion === $authVersion) {
+                        throw new RuntimeException(
+                            'La versión de autenticación no cambió.'
+                        );
+                    }
+
                     $pdo->commit();
 
                     if (
@@ -432,6 +478,8 @@ if ($method === 'POST') {
                     }
 
                     $now = time();
+
+                    $_SESSION['auth_version'] = $newVersion;
 
                     $_SESSION[
                         'auth_mfa_verified_user_id'

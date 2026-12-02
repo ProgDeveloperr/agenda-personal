@@ -21,8 +21,8 @@ AUTH = INTEGRATION / 'https_auth_probe.php'
 RECURRENCE = INTEGRATION / 'r45_recurrence_regression.php'
 
 RUNNER_SHA = (
-    '5ae09fd0486b0b9aba35e55499fb486a3'
-    'b84c562dd92a10b491763335e381254'
+    'cda20baf973dc568cc4e83b0659f39f2'
+    'e9317ae82ce7471136afd8c7ad02ff49'
 )
 
 SUITES = (
@@ -30,6 +30,10 @@ SUITES = (
     ('NOTIFICATIONS', 'r53_notifications_tenant_probe.php', 59),
     ('HOY', 'r53_hoy_tenant_probe.php', 68),
     ('READ_MODELS', 'r53_read_models_tenant_probe.php', 54),
+    ('PASSWORD_POLICY', 'r53_password_policy_probe.php', 34),
+    ('SESSION_VERSION', 'r53_session_version_probe.php', 23),
+    ('MFA_LIFECYCLE', 'r53_mfa_lifecycle_probe.php', 32),
+    ('MFA_COMPLEMENT', 'r53_mfa_complement_probe.php', 28),
 )
 
 
@@ -351,6 +355,8 @@ def run_suite(source, label, filename, count, prepare_only):
                 markers + [
                     'R39_PHP_DB_INTEGRATION=PASS',
                     'TEMP_DATABASE_REMOVED=YES',
+                    'AUTH_VERSION_MIGRATION=PASS',
+                    'R53_AUTH_VERSION_PERSISTENCE=PASS_17_TESTS',
                 ],
             )
 
@@ -380,15 +386,15 @@ def main():
             source, label, filename, count, args.prepare_only
         )
 
-    require(total == 242, 'TOTAL_ASSERTION_CONTRACT_CHANGED')
+    require(total == 359, 'TOTAL_ASSERTION_CONTRACT_CHANGED')
 
     if args.prepare_only:
-        print('R53_PREPARATION=PASS_5_SUITES')
-        print('R53_ASSERTIONS_CONFIGURED=242')
+        print('R53_PREPARATION=PASS_9_SUITES')
+        print('R53_ASSERTIONS_CONFIGURED=359')
         print('DATABASE_TESTS_EXECUTED=NO')
     else:
-        print('R53_COMPLEMENTARY_ASSERTIONS=PASS_242_TESTS')
-        print('R53_COMPLEMENTARY_SUITES=PASS_5_OF_5')
+        print('R53_COMPLEMENTARY_ASSERTIONS=PASS_359_TESTS')
+        print('R53_COMPLEMENTARY_SUITES=PASS_9_OF_9')
         print('R53_EPHEMERAL_CLEANUP=VERIFIED')
         print('R53_TENANT_REGRESSION=PASS')
 

@@ -34,6 +34,9 @@ function agendaMfaBeginPending(array $user): void
         'mfa_pending_user_id' =>
             (int) $user['id'],
 
+        'mfa_pending_auth_version' =>
+            (string) $user['auth_version'],
+
         'mfa_pending_password_fingerprint' =>
             hash(
                 'sha256',
@@ -53,6 +56,7 @@ function agendaMfaPending(): bool
     }
 
     $id = $_SESSION['mfa_pending_user_id'] ?? null;
+    $version = $_SESSION['mfa_pending_auth_version'] ?? null;
     $since = $_SESSION['mfa_pending_since'] ?? null;
     $failures = $_SESSION['mfa_pending_failures'] ?? null;
 
@@ -63,6 +67,8 @@ function agendaMfaPending(): bool
     if (
         !is_int($id)
         || $id < 1
+        || !is_string($version)
+        || preg_match('/\\A[1-9][0-9]*\\z/D', $version) !== 1
         || !is_int($since)
         || !is_int($failures)
         || !is_string($fp)
@@ -73,6 +79,7 @@ function agendaMfaPending(): bool
     ) {
         unset(
             $_SESSION['mfa_pending_user_id'],
+            $_SESSION['mfa_pending_auth_version'],
             $_SESSION['mfa_pending_since'],
             $_SESSION['mfa_pending_failures'],
             $_SESSION[
@@ -94,6 +101,7 @@ function agendaMfaVerifyPending(
     }
 
     $uid = $_SESSION['mfa_pending_user_id'];
+    $version = $_SESSION['mfa_pending_auth_version'];
 
     $fingerprint = $_SESSION[
         'mfa_pending_password_fingerprint'
@@ -116,6 +124,7 @@ function agendaMfaVerifyPending(
                 (m.blocked_until > NOW()) AS is_blocked,
                 u.username,
                 u.password_hash,
+                u.auth_version,
                 u.activo,
                 u.rol
              FROM usuario_mfa m
@@ -133,6 +142,7 @@ function agendaMfaVerifyPending(
             || $mfa['enabled_at'] === null
             || (int) $mfa['activo'] !== 1
             || $mfa['rol'] !== 'ADMIN'
+            || $version !== (string) $mfa['auth_version']
             || !hash_equals(
                 $fingerprint,
                 hash(
@@ -143,7 +153,13 @@ function agendaMfaVerifyPending(
         ) {
             $pdo->rollBack();
 
-            unset($_SESSION['mfa_pending_user_id']);
+            unset(
+                $_SESSION['mfa_pending_user_id'],
+                $_SESSION['mfa_pending_auth_version'],
+                $_SESSION['mfa_pending_since'],
+                $_SESSION['mfa_pending_failures'],
+                $_SESSION['mfa_pending_password_fingerprint']
+            );
 
             return false;
         }
@@ -309,6 +325,7 @@ function agendaMfaVerifyPending(
 
         $_SESSION = [
             'auth_user_id' => $uid,
+            'auth_version' => (string) $mfa['auth_version'],
             'auth_issued_at' => $now,
             'auth_last_seen' => $now,
 

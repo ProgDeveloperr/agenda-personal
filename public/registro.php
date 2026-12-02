@@ -91,7 +91,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
     $c = $_POST['password_confirm'] ?? null;
     $i = $_POST['invitacion'] ?? null;
 
-    // El contador persiste antes de validar datos o usar bcrypt.
+    // El contador persiste antes de validar datos o generar el hash.
     try {
         $permitido = r9RegistroConsumirIntento(
             db(),
@@ -116,8 +116,8 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
         || !is_string($i)
         || strlen($n) > 240
         || strlen($u) > 100
-        || strlen($p) > 128
-        || strlen($c) > 128
+        || strlen($p) > AGENDA_PASSWORD_MAX_BYTES
+        || strlen($c) > AGENDA_PASSWORD_MAX_BYTES
         || strlen($i) > 128
     ) {
         $error = 'Revisá los datos del formulario.';
@@ -246,7 +246,7 @@ $usuarioSeguro = htmlspecialchars(
               <label for="pass">Contraseña</label>
               <div class="control">
                 <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="10.5" width="16" height="10.5" rx="2.5"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/></svg>
-                <input id="pass" class="pw" name="password" type="password" autocomplete="new-password" placeholder="Mínimo 12 caracteres" minlength="12" maxlength="128" required aria-describedby="meterLabel">
+                <input id="pass" class="pw" name="password" type="password" autocomplete="new-password" placeholder="Mínimo 15 caracteres" minlength="15" required aria-describedby="meterLabel">
                 <button type="button" class="eye" aria-label="Mostrar contraseña" aria-pressed="false">
                 <svg class="on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>
                 <svg class="off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3l18 18"/><path d="M10.6 5.1A10.8 10.8 0 0 1 12 5c6.4 0 10 7 10 7a17 17 0 0 1-3.2 4.2"/><path d="M6.6 6.6C3.9 8.4 2 12 2 12s3.6 7 10 7a10 10 0 0 0 5.4-1.6"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg>
@@ -257,7 +257,7 @@ $usuarioSeguro = htmlspecialchars(
               <label for="pass2">Confirmar contraseña</label>
               <div class="control">
                 <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6l8-3z"/><path d="M8.5 12l2.5 2.5 4.5-5"/></svg>
-                <input id="pass2" class="pw" name="password_confirm" type="password" autocomplete="new-password" placeholder="Repetí tu contraseña" minlength="12" maxlength="128" required>
+                <input id="pass2" class="pw" name="password_confirm" type="password" autocomplete="new-password" placeholder="Repetí tu contraseña" minlength="15" required>
                 <button type="button" class="eye" aria-label="Mostrar contraseña" aria-pressed="false">
                 <svg class="on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>
                 <svg class="off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3l18 18"/><path d="M10.6 5.1A10.8 10.8 0 0 1 12 5c6.4 0 10 7 10 7a17 17 0 0 1-3.2 4.2"/><path d="M6.6 6.6C3.9 8.4 2 12 2 12s3.6 7 10 7a10 10 0 0 0 5.4-1.6"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg>
@@ -268,7 +268,7 @@ $usuarioSeguro = htmlspecialchars(
           <div class="meter-wrap reveal" style="--i:6">
             <div class="meter" id="meter" data-level="0" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
             <div class="meter-info">
-              <span id="meterLabel">Usá 12 caracteres o más</span>
+              <span id="meterLabel">Usá 15 caracteres o más</span>
               <span class="match" id="match" aria-live="polite"></span>
             </div>
             <p class="caps" id="caps" hidden>
@@ -383,6 +383,6 @@ $usuarioSeguro = htmlspecialchars(
   </section>
 </main>
 
-<script src="/assets/js/r47-registro-designer.js?v=2" defer></script>
+<script src="/assets/js/r47-registro-designer.js?v=3" defer></script>
 </body>
 </html>
