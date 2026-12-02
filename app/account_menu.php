@@ -24,6 +24,9 @@ $csrfR8 = htmlspecialchars(csrfToken(), ENT_QUOTES, 'UTF-8');
         <strong><?= $usuarioR8 ?></strong>
         <span class="r8-account-role"><?= $rolR8 ?></span>
         <?php if (($cuentaR8['rol'] ?? '') === 'ADMIN'): ?>
+        <a class="r9-account-invitations-link" href="/admin-usuarios.php">
+            Administrar usuarios
+        </a>
         <a class="r9-account-invitations-link" href="/admin-invitaciones.php">
             Administrar invitaciones
         </a>
