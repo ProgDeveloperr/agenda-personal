@@ -23,6 +23,7 @@ $csrfR8 = htmlspecialchars(csrfToken(), ENT_QUOTES, 'UTF-8');
         <span class="r8-account-eyebrow">SESIÓN ACTIVA</span>
         <strong><?= $usuarioR8 ?></strong>
         <span class="r8-account-role"><?= $rolR8 ?></span>
+        <a class="r9-account-invitations-link" href="/mi-cuenta.php">Mi cuenta</a>
         <?php if (($cuentaR8['rol'] ?? '') === 'ADMIN'): ?>
         <a class="r9-account-invitations-link" href="/admin-usuarios.php">
             Administrar usuarios
