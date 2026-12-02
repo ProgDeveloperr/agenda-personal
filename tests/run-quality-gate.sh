@@ -302,6 +302,12 @@ if [[ "$MODE" == "--integration" ]]; then
         fail "R54_ADMIN_REGRESSION_FAILED"
     fi
 
+    echo
+    echo "[3F] R54 ACCOUNT SELF-SERVICE REGRESSION"
+    if ! python3 -u -B "$ROOT/tests/integration/r54_account_ephemeral.py"; then
+        fail "R54_ACCOUNT_REGRESSION_FAILED"
+    fi
+
     echo "INTEGRATION_SUITE=PASS"
 
 else
