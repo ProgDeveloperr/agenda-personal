@@ -9,6 +9,7 @@ header("Content-Security-Policy: default-src 'none'; script-src 'sha256-W1bFzIoS
 require_once '/var/www/app/public_host.php';
 require_once '/var/www/app/security.php';
 require_once '/var/www/app/account_service.php';
+require_once '/var/www/app/password_recovery_service.php';
 
 try {
     $approvedHost = agendaPublicHost();
@@ -27,15 +28,16 @@ try {
         exit;
     }
     $error = '';
+    $recoveryKey = '';
     if ($method === 'POST') {
         if (!validarCsrf()) {
             http_response_code(403);
             exit('Token CSRF inválido.');
         }
         $action = $_POST['accion'] ?? null;
-        if (!is_string($action) || !in_array($action, ['profile', 'password', 'revoke'], true)
+        if (!is_string($action) || !in_array($action, ['profile', 'password', 'revoke', 'recovery'], true)
             || array_key_exists('user_id', $_POST) || array_key_exists('username', $_POST)
-            || ($action === 'revoke' && ($_POST['confirm'] ?? null) !== '1')) {
+            || (in_array($action, ['revoke', 'recovery'], true) && ($_POST['confirm'] ?? null) !== '1')) {
             http_response_code(400);
             exit('Solicitud no válida.');
         }
@@ -45,7 +47,16 @@ try {
                 exit('Solicitud no válida.');
             }
         }
+        if ($action === 'recovery' && $principal['rol'] !== 'USER') {
+            http_response_code(403);
+            exit('Solicitud no disponible.');
+        }
         try {
+            if ($action === 'recovery') {
+                $recoveryKey = recoveryGenerate(db(), (int)$principal['id'],
+                    (string)($_SESSION['auth_version'] ?? ''), $_POST['current_password'] ?? '');
+                $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
+            } else {
             accountMutate(db(), (int)$principal['id'], (string)($_SESSION['auth_version'] ?? ''), $action,
                 $_POST['nombre'] ?? '', $_POST['current_password'] ?? '',
                 $_POST['new_password'] ?? '', $_POST['confirm_password'] ?? '');
@@ -57,6 +68,7 @@ try {
                 header('Location: /login.php', true, 303);
             }
             exit;
+            }
         } catch (AccountRateLimitException) {
             http_response_code(429);
             header('Retry-After: 900');
@@ -141,6 +153,27 @@ function accountEscape(string $value): string {
             <div class="legal-links"><a href="/privacidad.php">Política de privacidad</a><a href="/terminos.php">Términos y condiciones</a></div>
             <p class="legal-contact">Solicitudes de acceso, rectificación o eliminación: <a href="mailto:progdevelopertiendaonline@gmail.com">progdevelopertiendaonline@gmail.com</a>. No envíes contraseñas ni códigos de seguridad.</p>
         </section>
+        <?php if ($principal['rol'] === 'USER'): ?>
+        <section class="panel sessions" aria-labelledby="recovery-title">
+            <span class="eyebrow">05 / RECUPERACIÓN</span><h2 id="recovery-title">Clave de emergencia</h2>
+            <p>Guardá una clave para recuperar tu contraseña si olvidás la actual. Generar una nueva invalida la anterior.</p>
+            <?php if ($recoveryKey !== ''): ?>
+            <div class="recovery-secret" role="status">
+                <strong>Tu nueva clave de recuperación</strong>
+                <code id="recovery-key"><?= accountEscape($recoveryKey) ?></code>
+                <small>Guardala ahora en tu gestor de contraseñas o en un lugar seguro. No se volverá a mostrar. No compartas esta clave ni recargues este envío.</small>
+            </div>
+            <?php endif; ?>
+            <form method="post" action="/mi-cuenta.php">
+                <input type="hidden" name="csrf_token" value="<?= accountEscape($csrf) ?>">
+                <input type="hidden" name="accion" value="recovery">
+                <label for="recovery-password">Contraseña actual</label><input id="recovery-password" type="password" name="current_password" autocomplete="current-password" required maxlength="4096">
+                <label class="confirm"><input type="checkbox" name="confirm" value="1" required> Entiendo que la clave anterior dejará de funcionar.</label>
+                <button type="submit" class="primary">Generar o renovar clave</button>
+            </form>
+            <p class="recovery-note">La clave es de un solo uso. También se invalida al cambiar la contraseña, cerrar todas las sesiones o cambiar el estado de seguridad de tu cuenta. Generá una nueva después de esas operaciones.</p>
+        </section>
+        <?php endif; ?>
     </div>
 </main>
 </body>

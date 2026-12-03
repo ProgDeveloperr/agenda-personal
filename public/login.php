@@ -142,6 +142,7 @@ $token = htmlspecialchars(csrfToken(), ENT_QUOTES, 'UTF-8');
           </button>
         </form>
 
+        <p class="invite"><a href="/recuperar-contrasena.php">¿Olvidaste tu contraseña?</a></p>
         <p class="invite reveal" style="--i:7">¿Tenés un código de invitación? <a href="/registro.php">Crear cuenta</a></p>
 
         <p class="invite"><a href="/terminos.php" target="_blank" rel="noopener noreferrer">Términos y condiciones</a> · <a href="/privacidad.php" target="_blank" rel="noopener noreferrer">Privacidad</a></p>

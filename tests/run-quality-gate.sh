@@ -314,6 +314,14 @@ if [[ "$MODE" == "--integration" ]]; then
         fail "R54_LEGAL_REGRESSION_FAILED"
     fi
 
+    echo
+    echo "[3H] R54 PASSWORD RECOVERY REGRESSION"
+    for suite in r54_recovery_ephemeral.py r54_recovery_race_ephemeral.py r54_recovery_web_ephemeral.py; do
+        if ! python3 -u -B "$ROOT/tests/integration/$suite"; then
+            fail "R54_RECOVERY_REGRESSION_FAILED"
+        fi
+    done
+
     echo "INTEGRATION_SUITE=PASS"
 
 else
