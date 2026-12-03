@@ -53,7 +53,7 @@ function registroCrearCuentaInvitada(
     mixed $privacy,
     mixed $revision
 ): int {
-    legalRequireLab($pdo);
+    legalRequireStorage($pdo);
     $docs = legalDocuments();
     if (!legalAcceptanceValid($docs, $terms, $privacy, $revision)) {
         throw new DomainException('Aceptación legal requerida.');

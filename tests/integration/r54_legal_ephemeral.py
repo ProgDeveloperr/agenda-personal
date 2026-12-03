@@ -39,6 +39,6 @@ with base.temporary_sources() as create:
     for path in (stage_path, runner):
         subprocess.run(['bash', '-n', str(path)], check=True)
     base.execute_suite(runner, ['AUTH_VERSION_MIGRATION=PASS', 'LEGAL_LAB_SCHEMA=PASS',
-        'R54_LEGAL_ASSERTIONS=PASS_18_TESTS', 'R54_LEGAL_REGISTRATION=PASS',
+        'R54_LEGAL_ASSERTIONS=PASS_20_TESTS', 'R54_LEGAL_REGISTRATION=PASS',
         'H2C3_STAGE=PASS','R39_PHP_DB_INTEGRATION=PASS','TEMP_DATABASE_REMOVED=YES'])
 print('R54_LEGAL_REGRESSION=PASS')

@@ -1,4 +1,4 @@
--- R54-E3-B3 candidate. Laboratory only until legal release approval.
+-- R54-E3-B7 additive legal acceptance evidence. Apply once via release runbook.
 CREATE TABLE usuario_aceptaciones_legales (
     user_id BIGINT UNSIGNED NOT NULL,
     terminos_version VARCHAR(32) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,

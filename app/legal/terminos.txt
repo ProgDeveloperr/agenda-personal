@@ -1,13 +1,11 @@
-BORRADOR PARA REVISIÓN — NO VIGENTE
-
 1. Descripción
 zYgY Workspace permite gestionar tareas, eventos, materias, recordatorios y objetivos en un espacio integrado de organización personal y académica.
 
 2. Titular del servicio
-Identidad legal, domicilio y contacto oficial: pendientes de definición antes de publicar.
+Titular: Joaquín González García. Domicilio legal informado: Avenida Corrientes y Callao 441. Contacto: progdevelopertiendaonline@gmail.com.
 
 3. Registro y acceso
-Se propone una beta privada para mayores de 18 años, mediante invitación. Las cuentas son personales. Los usuarios deben proteger sus credenciales y proporcionar información adecuada para crear su cuenta.
+La beta privada está destinada a personas de 18 años o más, mediante invitación. Las cuentas son personales. Los usuarios deben proteger sus credenciales y proporcionar información adecuada para crear su cuenta.
 
 4. Condiciones de la beta
 La participación será gratuita. Podrán realizarse ajustes funcionales, actualizaciones de seguridad e interrupciones temporales. Participar no implica contratar una suscripción ni genera obligaciones de pago.
@@ -31,10 +29,10 @@ Se procurará mantener el servicio operativo y adoptar medidas razonables de rec
 Podrán incorporarse modalidades gratuitas y de pago. Las condiciones, precios, prestaciones y cancelación se informarán antes de contratar. No habrá cargos automáticos por haber participado en la beta.
 
 11. Finalización de la cuenta
-El usuario podrá solicitar la finalización de su cuenta y ejercer sus derechos sobre los datos mediante canales habilitados. La eliminación y conservación se gestionarán conforme a la normativa y la política de privacidad. El procedimiento debe estar operativo antes de publicar.
+El usuario podrá solicitar la finalización de su cuenta y ejercer sus derechos sobre los datos mediante canales habilitados. La eliminación y conservación se gestionarán conforme a la normativa y la política de privacidad. Las solicitudes se presentan en progdevelopertiendaonline@gmail.com, sin necesidad de compartir contraseñas ni códigos de autenticación.
 
 12. Modificaciones
 Las modificaciones relevantes se comunicarán antes de entrar en vigor, respetando derechos y solicitando nueva aceptación cuando corresponda.
 
 13. Legislación
-Se propone la legislación argentina, sin perjuicio de las normas imperativas aplicables a cada usuario. Este documento no está vigente ni autoriza altas reales.
+Se aplica la legislación argentina, sin perjuicio de las normas imperativas y los derechos aplicables a cada usuario. Versión 1.0.

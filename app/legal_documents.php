@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-const ZYGY_LEGAL_VERSION = 'borrador-1.0';
+const ZYGY_LEGAL_VERSION = '1.0';
 
 function legalDocuments(): array
 {
@@ -35,12 +35,10 @@ function legalAcceptanceValid(array $docs, mixed $terms, mixed $privacy, mixed $
         && hash_equals(legalRevision($docs), $revision);
 }
 
-// Borradores: impedir expresamente su uso para altas productivas.
-function legalRequireLab(PDO $pdo): void
+function legalRequireStorage(PDO $pdo): void
 {
-    if ($pdo->query('SELECT DATABASE()')->fetchColumn() !== 'agenda_r39_staging') {
-        throw new RuntimeException('Draft legal integration is laboratory-only.');
-    }
+    // Fail closed if the additive migration is missing.
+    $pdo->query('SELECT user_id,terminos_version,terminos_sha256,privacidad_version,privacidad_sha256,adulto_declarado,aceptado_at_utc FROM usuario_aceptaciones_legales LIMIT 0')->closeCursor();
 }
 
 function legalRecord(PDO $pdo, int $userId, array $docs): void
@@ -62,7 +60,7 @@ function legalRecord(PDO $pdo, int $userId, array $docs): void
     }
 }
 
-function legalRenderDraft(string $name): void
+function legalRender(string $name, string $publicRoot): void
 {
     header('Cache-Control: no-store, private');
     header('X-Robots-Tag: noindex, nofollow');
@@ -73,9 +71,9 @@ function legalRenderDraft(string $name): void
     try {
         require_once __DIR__ . '/public_host.php';
         $host = preg_replace('/:443$/', '', strtolower((string)($_SERVER['HTTP_HOST'] ?? '')));
-        if (agendaPublicHost() !== 'r39.test.invalid'
-            || $host !== 'r39.test.invalid'
-            || ($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') !== 'https') {
+        $approvedHost = agendaPublicHost();
+        if (!in_array($host, [$approvedHost, $approvedHost . ':10000'], true)
+            || strtolower(trim((string)($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? ''))) !== 'https') {
             http_response_code(404);
             return;
         }
@@ -84,6 +82,7 @@ function legalRenderDraft(string $name): void
             http_response_code(405);
             return;
         }
+        header('Strict-Transport-Security: max-age=31536000');
         $docs = legalDocuments();
         $doc = $docs[$name];
         $title = $name === 'terminos' ? 'Términos y condiciones' : 'Política de privacidad';
@@ -99,7 +98,7 @@ function legalRenderDraft(string $name): void
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title><?= $escape($title) ?> · zYgY</title>
-<link rel="stylesheet" href="/assets/css/r54-my-account.css?v=<?= hash_file('sha256', '/var/www/public/assets/css/r54-my-account.css') ?>">
+<link rel="stylesheet" href="/assets/css/r54-my-account.css?v=<?= hash_file('sha256', $publicRoot . '/assets/css/r54-my-account.css') ?>">
 </head>
 <body>
 <header class="account-header"><div class="header-inner">
@@ -107,8 +106,8 @@ function legalRenderDraft(string $name): void
 <a class="back" href="/registro.php">Volver a Registro</a>
 </div></header>
 <main class="account-main">
-<div class="intro"><span class="eyebrow">WORKSPACE / LEGAL</span><h1><?= $escape($title) ?><span>.</span></h1><p>Versión <?= $escape($doc['version']) ?> · Solo laboratorio</p></div>
-<article class="panel">
+<div class="intro"><span class="eyebrow">WORKSPACE / LEGAL</span><h1><?= $escape($title) ?><span>.</span></h1><p>Versión <?= $escape($doc['version']) ?></p></div>
+<article class="panel legal-document">
 <?php foreach (explode("\n\n", trim($doc['text'])) as $section): ?>
 <?php $parts = explode("\n", $section, 2); ?>
 <h2><?= $escape($parts[0]) ?></h2>

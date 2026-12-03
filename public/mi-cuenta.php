@@ -135,6 +135,12 @@ function accountEscape(string $value): string {
                 <button type="submit" class="danger">Cerrar todas las sesiones</button>
             </form>
         </section>
+        <section class="panel sessions" aria-labelledby="privacy-title">
+            <span class="eyebrow">04 / PRIVACIDAD</span><h2 id="privacy-title">Privacidad y datos</h2>
+            <p>Consultá los documentos legales y ejercé tus derechos sobre tus datos personales.</p>
+            <div class="legal-links"><a href="/privacidad.php">Política de privacidad</a><a href="/terminos.php">Términos y condiciones</a></div>
+            <p class="legal-contact">Solicitudes de acceso, rectificación o eliminación: <a href="mailto:progdevelopertiendaonline@gmail.com">progdevelopertiendaonline@gmail.com</a>. No envíes contraseñas ni códigos de seguridad.</p>
+        </section>
     </div>
 </main>
 </body>

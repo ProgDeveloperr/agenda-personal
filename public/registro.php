@@ -31,19 +31,12 @@ if (!in_array($host, [$agendaPublicHost, ($agendaPublicHost . ':10000')], true) 
     exit;
 }
 
-// Rama de integración: los documentos aún no están vigentes.
-if ($agendaPublicHost !== 'r39.test.invalid') {
-    header('Cache-Control: no-store');
-    http_response_code(503);
-    exit('Registro de laboratorio.');
-}
-
 header('Strict-Transport-Security: max-age=31536000');
 header('Cache-Control: no-store, private');
 header('X-Content-Type-Options: nosniff');
 header('Referrer-Policy: no-referrer');
 header('X-Frame-Options: DENY');
-header("Content-Security-Policy: default-src 'none'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; style-src-attr 'unsafe-inline'; img-src 'self' data:; font-src https://fonts.gstatic.com; form-action 'self'; base-uri 'none'; frame-ancestors 'none'");
+header("Content-Security-Policy: default-src 'none'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; style-src-attr 'unsafe-inline'; img-src 'self' data:; font-src https://fonts.gstatic.com; manifest-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'");
 
 require_once '/var/www/app/security.php';
 require_once '/var/www/app/database.php';
@@ -59,7 +52,7 @@ if (agendaPrincipalAutenticado() !== null) {
 
 // Bloqueo preventivo si la migracion v11 no esta aplicada.
 try {
-    legalRequireLab(db());
+    legalRequireStorage(db());
     $legalDocs = legalDocuments();
     $legalRevision = legalRevision($legalDocs);
     $version = db()->query(
@@ -137,7 +130,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
         $nombre = $n;
         $usuario = $u;
         http_response_code(422);
-        $error = 'Confirmá la edad, los términos y la lectura de privacidad vigentes en esta prueba.';
+        $error = 'Confirmá la edad, los términos y la lectura de privacidad vigentes.';
     } else {
         $nombre = $n;
         $usuario = $u;
@@ -307,8 +300,7 @@ $usuarioSeguro = htmlspecialchars(
             <p class="hint" id="codeHint">Solicitá el código al administrador. Se utiliza una sola vez.</p>
           </div>
 
-          <div class="legal-acceptance" aria-label="Condiciones de registro de laboratorio">
-            <p class="legal-draft">Vista de laboratorio · Documentos no vigentes</p>
+          <div class="legal-acceptance" aria-label="Condiciones de registro">
             <input type="hidden" name="legal_revision" value="<?= $legalRevision ?>">
             <div class="legal-check">
               <input type="checkbox" id="legalTerms" name="legal_terms" value="1" required>

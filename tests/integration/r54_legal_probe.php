@@ -8,7 +8,7 @@ $c = clientR39();
 $t = requestR39($c, '/terminos.php');
 $p = requestR39($c, '/privacidad.php');
 checkR39($t['status'] === 200 && $p['status'] === 200
-    && str_contains($t['body'], 'BORRADOR PARA REVISIÓN') && str_contains($p['body'], 'BORRADOR PARA REVISIÓN'), 'LEGAL_DRAFT_PAGES');
+    && str_contains($t['body'], 'Joaquín González García') && str_contains($p['body'], 'progdevelopertiendaonline@gmail.com') && !str_contains($t['body'], 'BORRADOR PARA REVISIÓN') && !str_contains($p['body'], 'BORRADOR PARA REVISIÓN'), 'LEGAL_RELEASE_PAGES');
 checkR39($docs['terminos']['sha256'] === hash_file('sha256', '/var/www/app/legal/terminos.txt')
     && $docs['privacidad']['sha256'] === hash_file('sha256', '/var/www/app/legal/privacidad.txt'), 'LEGAL_EXACT_DOCUMENT_HASHES');
 $form = requestR39($c, '/registro.php');
@@ -77,6 +77,10 @@ $loginForm = requestR39($login, '/login.php');
 $result = requestR39($login, '/login.php', ['username'=>$data['username'],'password'=>$password,'csrf_token'=>csrfR39($loginForm['body'])]);
 checkR39($result['status'] === 303 && requestR39($login,'/api/search.php?q=R39H2C3')['status'] === 200, 'LEGAL_CREATED_ACCOUNT_CAN_LOGIN');
 checkR39(taskExistsR39($accounts['a']['task_id'], $accounts['a']['id']) && taskExistsR39($accounts['b']['task_id'], $accounts['b']['id']), 'LEGAL_OTHER_TENANTS_PRESERVED');
-if ($checks !== 18) throw new RuntimeException('LEGAL_ASSERTION_COUNT_MISMATCH');
-echo "R54_LEGAL_ASSERTIONS=PASS_18_TESTS\n";
+$loginView = requestR39(clientR39(), '/login.php');
+checkR39($loginView['status'] === 200 && str_contains($loginView['body'], 'href="/privacidad.php"') && str_contains($loginView['body'], 'href="/terminos.php"'), 'LEGAL_LOGIN_LINKS');
+$accountView = requestR39($login, '/mi-cuenta.php');
+checkR39($accountView['status'] === 200 && str_contains($accountView['body'], 'href="/privacidad.php"') && str_contains($accountView['body'], 'href="/terminos.php"'), 'LEGAL_ACCOUNT_LINKS');
+if ($checks !== 20) throw new RuntimeException('LEGAL_ASSERTION_COUNT_MISMATCH');
+echo "R54_LEGAL_ASSERTIONS=PASS_20_TESTS\n";
 echo "R54_LEGAL_REGISTRATION=PASS\n";

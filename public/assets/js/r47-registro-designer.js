@@ -106,7 +106,7 @@
       return;
     }
     const legalTerms = $('legalTerms'), legalPrivacy = $('legalPrivacy');
-    if (!legalTerms.checked || !legalPrivacy.checked) {
+    if (legalTerms && legalPrivacy && (!legalTerms.checked || !legalPrivacy.checked)) {
       e.preventDefault();
       formError.textContent = 'Confirmá los términos y la lectura de privacidad.';
       formError.hidden = false;
