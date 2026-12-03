@@ -27,3 +27,5 @@ button.danger{background:transparent;color:var(--danger);border:1px solid var(--
 .notice{padding:14px 16px;border:1px solid currentColor;border-radius:12px;background:var(--panel);overflow-wrap:anywhere}.error{color:var(--danger)}.success{color:var(--ok)}
 @media(max-width:680px){.account-main{padding:26px 14px 36px}.header-inner{padding:10px 14px}.header-inner img{width:132px}.app-header-status{gap:8px}.back{font-size:12px}.account-grid{grid-template-columns:minmax(0,1fr);gap:14px}.panel{padding:21px}.sessions{grid-column:auto}h2{font-size:22px}}
 @media(max-width:350px){.header-inner img{width:108px}.header-inner{gap:6px}.app-header-status{gap:6px}.theme-toggle-v3{width:36px;height:36px;padding:7px}.panel{padding:16px}}
+
+.legal-links{display:flex;flex-wrap:wrap;gap:12px;margin-bottom:18px}.legal-links a{color:var(--accent);border:1px solid var(--line);border-radius:11px;padding:10px 14px;font-weight:650;text-decoration:none}.legal-contact{margin:0;overflow-wrap:anywhere}.legal-contact a{color:var(--accent)}.legal-document p{overflow-wrap:anywhere}

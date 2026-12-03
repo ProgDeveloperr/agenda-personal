@@ -1,0 +1,29 @@
+1. Responsable del tratamiento
+zYgY Workspace es una plataforma de organización personal, académica y productividad. Responsable: Joaquín González García. Domicilio legal informado: Avenida Corrientes y Callao 441. Contacto: progdevelopertiendaonline@gmail.com.
+
+2. Información que recopilamos
+Nombre y usuario, credenciales protegidas mediante hashing, tareas, eventos, materias, calificaciones, notas personales, preferencias, fecha de nacimiento opcional, notificaciones, evidencia de aceptación legal y registros técnicos de acceso, seguridad y actividad administrativa. El registro requiere nombre, usuario, contraseña, invitación, declaración de mayoría de edad, aceptación de términos y constancia de lectura de esta política. Sin los datos obligatorios no se puede crear una cuenta. Los demás datos se proporcionan voluntariamente; no ingresarlos puede limitar funciones que los necesiten. Evitá incluir datos sensibles o información de terceros que no sea necesaria o no estés autorizado a tratar.
+
+3. Finalidades y fundamento
+Tratamos la información necesaria para prestar el servicio solicitado, gestionar cuentas, organizar actividades, generar recordatorios y estadísticas personales, proteger el servicio, atender solicitudes y cumplir obligaciones legales. Cuando resulte exigible, solicitaremos consentimiento informado. No vendemos datos personales ni los usamos para publicidad personalizada.
+
+4. Seguridad y confidencialidad
+Se aplican conexiones HTTPS, aislamiento entre usuarios, protección de contraseñas, controles de acceso, MFA administrativo y revocación de sesiones. El acceso técnico autorizado se limita a necesidades de operación, seguridad, mantenimiento, asistencia y cumplimiento legal. Ningún sistema puede garantizar seguridad absoluta.
+
+5. Cookies y almacenamiento local
+Se emplean cookies necesarias para autenticar y proteger las sesiones, y almacenamiento local para preferencias visuales y recursos estáticos de la PWA. Las navegaciones privadas no se persisten en Cache Storage del service worker. Podés borrar los datos locales desde tu navegador; esto puede cerrar la sesión o restablecer preferencias.
+
+6. Destinatarios y servicios de terceros
+La información puede ser tratada por el responsable y proveedores necesarios para la operación, o comunicada cuando exista una obligación legal. La instancia actual utiliza Tailscale para conectividad y Google Fonts en determinadas pantallas; estas solicitudes pueden implicar tratamiento de información técnica, como IP y características de conexión, por proveedores externos. El correo de contacto utiliza Gmail. Estos servicios pueden procesar información fuera de Argentina; las transferencias, cuando correspondan, deben ajustarse a la normativa aplicable. Consultá las políticas de los proveedores en tailscale.com/privacy-policy y policies.google.com/privacy. No se ofrecen datos a anunciantes.
+
+7. Conservación
+Los datos se conservan durante el tiempo necesario para prestar el servicio y cumplir las obligaciones aplicables. Existen respaldos y registros técnicos para continuidad y seguridad; los respaldos pueden contener información anterior a una modificación o supresión mientras subsista una necesidad legítima de conservación. La eliminación en el sistema activo y la gestión de copias se atenderán conforme a la normativa, evitando reintroducir datos suprimidos al restaurar. No se promete borrado instantáneo de todas las copias.
+
+8. Derechos y solicitudes
+Podés solicitar acceso, rectificación, actualización o supresión de datos cuando corresponda escribiendo a progdevelopertiendaonline@gmail.com. El responsable verificará tu identidad de manera proporcional sin solicitar tu contraseña ni códigos de autenticación. El derecho de acceso se atiende dentro de diez días corridos de la solicitud fehaciente; su ejercicio gratuito tiene la periodicidad prevista en el artículo 14 de la Ley 25.326. La rectificación, actualización o supresión se atiende en un máximo de cinco días hábiles cuando proceda, conforme al artículo 16. La supresión puede estar limitada por obligaciones legales o derechos de terceros. Las solicitudes son atendidas por el responsable, no por un mecanismo automático de borrado. Podés denunciar incumplimientos ante la Agencia de Acceso a la Información Pública (AAIP), autoridad de control de la Ley 25.326, en argentina.gob.ar/aaip/datospersonales/derechos.
+
+9. Edad mínima
+La beta privada está destinada exclusivamente a personas de 18 años o más.
+
+10. Actualizaciones
+Las modificaciones relevantes se comunicarán a los usuarios y se solicitará una nueva aceptación cuando corresponda. Versión 1.0.

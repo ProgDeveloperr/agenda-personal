@@ -359,3 +359,11 @@ h1{text-shadow:0 9px 32px rgba(109,94,252,.12)}
 @media(prefers-reduced-motion:reduce){
   .brand.zygy-brand:hover .zygy-wordmark{transform:none}
 }
+
+/* R54: aceptación legal; no modifica la distribución existente. */
+.legal-acceptance{display:grid;gap:9px;margin:0 0 12px;color:#c5c9e3;font-size:12px;line-height:1.5}
+.legal-check{display:grid;grid-template-columns:17px minmax(0,1fr);gap:9px;align-items:start}
+.legal-check input{width:16px;height:16px;margin:2px 0 0;accent-color:#9b78ff;cursor:pointer}
+.legal-check label{cursor:pointer;overflow-wrap:anywhere}
+.legal-check a{color:#c4afff;text-decoration:underline;text-underline-offset:2px}
+.legal-check a:focus-visible,.legal-check input:focus-visible{outline:2px solid var(--mint);outline-offset:3px}

@@ -158,6 +158,9 @@ $data = [
     'username' => $username,
     'invitacion' => $invite,
     'csrf_token' => $token,
+    'legal_terms' => '1',
+    'legal_privacy' => '1',
+    'legal_revision' => legalRevision(legalDocuments()),
 ];
 
 $invalid = str_repeat('a', 15) . "\0";
@@ -406,6 +409,9 @@ $reused = requestB7B(
         'password' => $long,
         'password_confirm' => $long,
         'csrf_token' => $replayToken,
+        'legal_terms' => '1',
+        'legal_privacy' => '1',
+        'legal_revision' => legalRevision(legalDocuments()),
     ]
 );
 
