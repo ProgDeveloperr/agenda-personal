@@ -321,6 +321,9 @@ def execute_suite(runner, expected_markers):
 
 def run_suite(source, label, filename, count, prepare_only):
     print(f'\n[R53 SUITE: {label}]', flush=True)
+    if label == 'PASSWORD_POLICY':
+        marker = 'echo "AUTH_VERSION_MIGRATION=PASS"'
+        source = replace_once(source, marker, marker + '\ndbsql "$DB" < database/migrations/017_legal_acceptances.sql || fail "LEGAL_MIGRATION_FAILED"\n', 'LEGAL_MIGRATION_HOOK_CHANGED')
 
     with temporary_sources() as create:
 

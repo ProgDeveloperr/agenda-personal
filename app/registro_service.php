@@ -2,6 +2,7 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/password_service.php';
+require_once __DIR__ . '/legal_documents.php';
 
 function registroValidarDatos(
     string $nombre,
@@ -47,8 +48,19 @@ function registroCrearCuentaInvitada(
     string $usuario,
     string $clave,
     string $confirmacion,
-    string $invitacion
+    string $invitacion,
+    mixed $terms,
+    mixed $privacy,
+    mixed $revision
 ): int {
+    legalRequireLab($pdo);
+    $docs = legalDocuments();
+    if (!legalAcceptanceValid($docs, $terms, $privacy, $revision)) {
+        throw new DomainException('Aceptación legal requerida.');
+    }
+    if ($pdo->inTransaction()) {
+        throw new LogicException('Unexpected registration transaction.');
+    }
     $datos = registroValidarDatos(
         $nombre, $usuario, $clave, $confirmacion, $invitacion
     );
@@ -108,6 +120,8 @@ function registroCrearCuentaInvitada(
         );
 
         $prefs->execute([':user_id' => $userId]);
+
+        legalRecord($pdo, $userId, $docs);
 
         $consume = $pdo->prepare(
             'UPDATE invitaciones_registro '

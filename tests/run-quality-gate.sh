@@ -308,6 +308,12 @@ if [[ "$MODE" == "--integration" ]]; then
         fail "R54_ACCOUNT_REGRESSION_FAILED"
     fi
 
+    echo
+    echo "[3G] R54 LEGAL REGISTRATION REGRESSION"
+    if ! python3 -u -B "$ROOT/tests/integration/r54_legal_ephemeral.py"; then
+        fail "R54_LEGAL_REGRESSION_FAILED"
+    fi
+
     echo "INTEGRATION_SUITE=PASS"
 
 else

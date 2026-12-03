@@ -105,6 +105,14 @@
       errs[0][0].focus();
       return;
     }
+    const legalTerms = $('legalTerms'), legalPrivacy = $('legalPrivacy');
+    if (!legalTerms.checked || !legalPrivacy.checked) {
+      e.preventDefault();
+      formError.textContent = 'Confirmá los términos y la lectura de privacidad.';
+      formError.hidden = false;
+      (!legalTerms.checked ? legalTerms : legalPrivacy).focus();
+      return;
+    }
     formError.hidden = true;
     submit.classList.add('loading');
     submit.setAttribute('aria-busy', 'true');

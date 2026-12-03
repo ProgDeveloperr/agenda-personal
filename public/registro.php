@@ -31,6 +31,13 @@ if (!in_array($host, [$agendaPublicHost, ($agendaPublicHost . ':10000')], true) 
     exit;
 }
 
+// Rama de integración: los documentos aún no están vigentes.
+if ($agendaPublicHost !== 'r39.test.invalid') {
+    header('Cache-Control: no-store');
+    http_response_code(503);
+    exit('Registro de laboratorio.');
+}
+
 header('Strict-Transport-Security: max-age=31536000');
 header('Cache-Control: no-store, private');
 header('X-Content-Type-Options: nosniff');
@@ -52,6 +59,9 @@ if (agendaPrincipalAutenticado() !== null) {
 
 // Bloqueo preventivo si la migracion v11 no esta aplicada.
 try {
+    legalRequireLab(db());
+    $legalDocs = legalDocuments();
+    $legalRevision = legalRevision($legalDocs);
     $version = db()->query(
         "SELECT valor FROM configuracion WHERE clave='schema_version' LIMIT 1"
     )->fetchColumn();
@@ -122,13 +132,20 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
     ) {
         $error = 'Revisá los datos del formulario.';
         http_response_code(422);
+    } elseif (!legalAcceptanceValid($legalDocs, $_POST['legal_terms'] ?? null,
+        $_POST['legal_privacy'] ?? null, $_POST['legal_revision'] ?? null)) {
+        $nombre = $n;
+        $usuario = $u;
+        http_response_code(422);
+        $error = 'Confirmá la edad, los términos y la lectura de privacidad vigentes en esta prueba.';
     } else {
         $nombre = $n;
         $usuario = $u;
 
         try {
             registroCrearCuentaInvitada(
-                db(), $n, $u, $p, $c, $i
+                db(), $n, $u, $p, $c, $i,
+                $_POST['legal_terms'], $_POST['legal_privacy'], $_POST['legal_revision']
             );
 
             $_SESSION['r9_registro_completado'] = true;
@@ -181,7 +198,7 @@ $usuarioSeguro = htmlspecialchars(
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/assets/css/r47-registro-designer.css?v=3">
+<link rel="stylesheet" href="/assets/css/r47-registro-designer.css?v=<?= hash_file('sha256', __DIR__ . '/assets/css/r47-registro-designer.css') ?>">
     <link rel="icon" href="/assets/icons/agil-hola-taskbar-32.png?v=3e4f3c6e8665eba2" sizes="32x32" type="image/png">
     <link rel="shortcut icon" href="/assets/icons/agil-hola-taskbar.ico?v=3e4f3c6e8665eba2">
     <link rel="apple-touch-icon" href="/assets/icons/agil-hola-taskbar-180.png?v=3e4f3c6e8665eba2">
@@ -290,6 +307,19 @@ $usuarioSeguro = htmlspecialchars(
             <p class="hint" id="codeHint">Solicitá el código al administrador. Se utiliza una sola vez.</p>
           </div>
 
+          <div class="legal-acceptance" aria-label="Condiciones de registro de laboratorio">
+            <p class="legal-draft">Vista de laboratorio · Documentos no vigentes</p>
+            <input type="hidden" name="legal_revision" value="<?= $legalRevision ?>">
+            <div class="legal-check">
+              <input type="checkbox" id="legalTerms" name="legal_terms" value="1" required>
+              <label for="legalTerms">Declaro tener 18 años o más y acepto los <a href="/terminos.php" target="_blank" rel="noopener noreferrer">Términos y condiciones</a>.</label>
+            </div>
+            <div class="legal-check">
+              <input type="checkbox" id="legalPrivacy" name="legal_privacy" value="1" required>
+              <label for="legalPrivacy">He leído la <a href="/privacidad.php" target="_blank" rel="noopener noreferrer">Política de privacidad</a>.</label>
+            </div>
+          </div>
+
           <p class="form-error" id="formError" role="alert" hidden></p>
 
           <button class="submit reveal" style="--i:8" type="submit" id="submit">
@@ -383,6 +413,6 @@ $usuarioSeguro = htmlspecialchars(
   </section>
 </main>
 
-<script src="/assets/js/r47-registro-designer.js?v=3" defer></script>
+<script src="/assets/js/r47-registro-designer.js?v=<?= hash_file('sha256', __DIR__ . '/assets/js/r47-registro-designer.js') ?>" defer></script>
 </body>
 </html>

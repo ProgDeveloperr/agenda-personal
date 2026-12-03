@@ -1,0 +1,31 @@
+BORRADOR PARA REVISIÓN — NO VIGENTE
+
+1. Responsable del tratamiento
+zYgY Workspace es una plataforma de organización personal, académica y productividad. Identidad legal, domicilio y contacto oficial del responsable: pendientes de definición antes de publicar.
+
+2. Información que recopilamos
+Nombre, nombre de usuario, credenciales protegidas mediante hashing, tareas, eventos, materias, calificaciones, notas personales, preferencias, fecha de nacimiento opcional, notificaciones y registros técnicos de acceso, seguridad y actividad administrativa. Los datos obligatorios son necesarios para crear una cuenta; el contenido personal adicional se proporciona voluntariamente.
+
+3. Finalidad del tratamiento
+La información se utiliza para proporcionar las funcionalidades de zYgY, gestionar cuentas, organizar actividades, generar recordatorios y estadísticas personales, proteger el servicio y atender solicitudes. No se prevé comercializar datos personales ni utilizarlos para publicidad personalizada.
+
+4. Seguridad y confidencialidad
+Se aplican conexiones HTTPS, aislamiento entre usuarios, protección de contraseñas, controles de acceso, MFA administrativo y revocación de sesiones. El acceso técnico autorizado debe limitarse a la operación, seguridad, mantenimiento y asistencia. Ningún sistema puede garantizar seguridad absoluta.
+
+5. Cookies y almacenamiento local
+Se emplean cookies necesarias para autenticar y proteger las sesiones, y almacenamiento local para preferencias visuales y recursos estáticos de la PWA. Las navegaciones privadas no se persisten en Cache Storage.
+
+6. Servicios de terceros
+La instancia actual utiliza Tailscale para conectividad y Google Fonts en determinadas pantallas. Deben evaluarse los tratamientos técnicos de esos proveedores y las transferencias internacionales antes de publicar esta política.
+
+7. Conservación
+Los datos deben conservarse durante el tiempo necesario para prestar el servicio y cumplir las obligaciones aplicables. Existen respaldos y registros técnicos para continuidad y seguridad. Quedan pendientes de confirmar los plazos efectivos y la gestión de eliminación en respaldos.
+
+8. Derechos
+Los usuarios podrán ejercer sus derechos de acceso, rectificación, actualización y supresión cuando corresponda, mediante un canal oficial y una verificación adecuada de identidad. Podrán acudir a la Agencia de Acceso a la Información Pública. Deben definirse y probarse los procedimientos y el canal antes de publicar.
+
+9. Edad mínima
+Se propone una beta destinada exclusivamente a personas de 18 años o más.
+
+10. Actualizaciones
+Las modificaciones relevantes deberán comunicarse a los usuarios. Este borrador no es una política vigente ni autoriza altas reales.
