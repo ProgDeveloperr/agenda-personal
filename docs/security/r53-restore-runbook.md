@@ -24,7 +24,8 @@ Do not restore authentication state directly into an accessible system.
 6. Restore into an isolated environment whenever possible.
 7. Validate tables, ownership, foreign keys, and trigger definitions.
 8. Reconcile account security state against trusted current evidence.
-9. Invalidate all application sessions while ingress remains blocked.
+9. Invalidate all application sessions and all password-recovery keys
+   while ingress remains blocked (see the mandatory R54 control below).
 10. Verify authentication, MFA, tenant isolation, and recovery readiness.
 11. Reopen only after explicit approval of every mandatory control.
 
@@ -53,6 +54,30 @@ Verify that previously issued cookies cannot authenticate and that
 new authentication succeeds under the reconciled security policy.
 
 Never restore session files together with an older database.
+
+## Mandatory R54 password-recovery key invalidation
+
+For releases containing migration 018, while all ingress and writers remain
+quiesced, reconcile the restored schema first. If the backup predates 018,
+apply the missing migration through a reviewed release. The restored
+`usuario_password_recuperacion` table must exist before reopening.
+
+Use an authorized administrator connection to the explicitly verified restored
+application database. In one transaction delete all rows of **only**
+`usuario_password_recuperacion`, verify `COUNT(*)=0`, and commit; verify the
+count again after commit. On any failure roll back if possible and keep the
+service closed. Do not delete MFA recovery codes, legal evidence, user rows,
+or tenant data as part of this control. Record counts, not secrets.
+
+This is mandatory after database restoration, not a routine deployment task.
+Old recovery keys must be rejected; users must generate fresh keys after
+re-authentication. This complements, and does not replace, the R53 session,
+credential, role, MFA and account-state reconciliation controls and the R54
+privacy/deletion reconciliation requirements.
+
+See [R54 recovery restore procedure](../operations/R54_PASSWORD_RECOVERY_RESTORE.md).
+The R54 synthetic race/restore tests establish the purge behavior; this is not
+certification of a complete production restore.
 
 ## Account security reconciliation
 
@@ -106,6 +131,7 @@ Maintain encrypted or appropriately access-restricted backups.
 - Tenant data integrity confirmed.
 - Account security reconciliation completed.
 - All application session stores invalidated.
+- All password-recovery keys invalidated after restore (R54, migration 018).
 - Historical cookies rejected.
 - Fresh authentication functional.
 - Administrative MFA functional.
