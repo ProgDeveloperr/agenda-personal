@@ -10,6 +10,7 @@ require_once '/var/www/app/public_host.php';
 require_once '/var/www/app/security.php';
 require_once '/var/www/app/account_service.php';
 require_once '/var/www/app/password_recovery_service.php';
+require_once '/var/www/app/personal_export_service.php';
 
 try {
     $approvedHost = agendaPublicHost();
@@ -35,7 +36,7 @@ try {
             exit('Token CSRF inválido.');
         }
         $action = $_POST['accion'] ?? null;
-        if (!is_string($action) || !in_array($action, ['profile', 'password', 'revoke', 'recovery'], true)
+        if (!is_string($action) || !in_array($action, ['profile', 'password', 'revoke', 'recovery', 'export'], true)
             || array_key_exists('user_id', $_POST) || array_key_exists('username', $_POST)
             || (in_array($action, ['revoke', 'recovery'], true) && ($_POST['confirm'] ?? null) !== '1')) {
             http_response_code(400);
@@ -47,11 +48,24 @@ try {
                 exit('Solicitud no válida.');
             }
         }
+        if ($action === 'export' && (array_diff(array_keys($_POST), ['accion', 'csrf_token', 'current_password'])
+            || !isset($_POST['current_password']) || $_GET !== [])) {
+            http_response_code(400);
+            exit('Solicitud no válida.');
+        }
         if ($action === 'recovery' && $principal['rol'] !== 'USER') {
             http_response_code(403);
             exit('Solicitud no disponible.');
         }
         try {
+            if ($action === 'export') {
+                $json = personalExportCreate(db(), (int)$principal['id'],
+                    (string)($_SESSION['auth_version'] ?? ''), $_POST['current_password']);
+                header('Content-Type: application/json; charset=UTF-8');
+                header('Content-Disposition: attachment; filename="zygy-mis-datos-' . gmdate('Y-m-d') . '.json"');
+                echo $json;
+                exit;
+            }
             if ($action === 'recovery') {
                 $recoveryKey = recoveryGenerate(db(), (int)$principal['id'],
                     (string)($_SESSION['auth_version'] ?? ''), $_POST['current_password'] ?? '');
@@ -73,6 +87,9 @@ try {
             http_response_code(429);
             header('Retry-After: 900');
             $error = 'Demasiados intentos. Volvé a intentarlo en unos minutos.';
+        } catch (PersonalExportLimitException) {
+            http_response_code(422);
+            $error = 'La exportación supera el límite. Solicitá una copia por el canal de privacidad.';
         } catch (DomainException $e) {
             http_response_code(422);
             $error = $e->getMessage();
@@ -150,6 +167,16 @@ function accountEscape(string $value): string {
         <section class="panel sessions" aria-labelledby="privacy-title">
             <span class="eyebrow">04 / PRIVACIDAD</span><h2 id="privacy-title">Privacidad y datos</h2>
             <p>Consultá los documentos legales y ejercé tus derechos sobre tus datos personales.</p>
+            <div class="personal-export" aria-labelledby="export-title">
+                <div class="export-heading"><div><h3 id="export-title">Descargar mis datos</h3><p>Obtené una copia de tu perfil, tareas, agenda, preferencias y otros datos de tu cuenta.</p></div><span class="export-format">JSON</span></div>
+                <form method="post" action="/mi-cuenta.php">
+                    <input type="hidden" name="csrf_token" value="<?= accountEscape($csrf) ?>">
+                    <input type="hidden" name="accion" value="export">
+                    <label for="export-password">Contraseña actual</label><input id="export-password" type="password" name="current_password" autocomplete="current-password" required maxlength="4096">
+                    <button type="submit" class="primary">Exportar mis datos</button>
+                </form>
+                <small>El archivo contiene información personal. Guardalo en un lugar seguro. Si necesitás una copia más grande u otros registros, utilizá el canal de privacidad.</small>
+            </div>
             <div class="legal-links"><a href="/privacidad.php">Política de privacidad</a><a href="/terminos.php">Términos y condiciones</a></div>
             <p class="legal-contact">Solicitudes de acceso, rectificación o eliminación: <a href="mailto:progdevelopertiendaonline@gmail.com">progdevelopertiendaonline@gmail.com</a>. No envíes contraseñas ni códigos de seguridad.</p>
         </section>

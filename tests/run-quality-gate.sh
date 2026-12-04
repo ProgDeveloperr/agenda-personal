@@ -322,6 +322,14 @@ if [[ "$MODE" == "--integration" ]]; then
         fi
     done
 
+    echo
+    echo "[3I] R54 PERSONAL DATA EXPORT REGRESSION"
+    for suite in r54_personal_export_ephemeral.py r54_personal_export_stress_ephemeral.py r54_personal_export_web_ephemeral.py; do
+        if ! python3 -u -B "$ROOT/tests/integration/$suite"; then
+            fail "R54_PERSONAL_EXPORT_REGRESSION_FAILED"
+        fi
+    done
+
     echo "INTEGRATION_SUITE=PASS"
 
 else
